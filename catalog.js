@@ -115,7 +115,9 @@
         if (opz.lingua && d.l !== opz.lingua && !(d.alt && d.alt.l === opz.lingua)) continue;
         if (nums.length && nums.indexOf(d.num) < 0) continue;
         var hit = 0, peso = 0;
-        toks.forEach(function (tk) { if (tk.length < 3) return; if (d.w.some(function (w) { return w === tk || w.indexOf(tk) === 0; })) { hit++; peso += tk.length; } });
+        toks.forEach(function (tk) { if (tk.length < 3) return;
+          if (d.w.some(function (w) { return w === tk; })) { hit++; peso += tk.length * 2; }
+          else if (d.w.some(function (w) { return w.indexOf(tk) === 0; })) { hit++; peso += tk.length; } });
         if (hit && hit * 2 >= toks.filter(function (tk) { return tk.length >= 3; }).length) sim.push({ c: d, s: peso * 10 + hit + (d.l === "it" ? 1 : 0) });
       }
       sim.sort(function (a, b) { return b.s - a.s || b.c.ord - a.c.ord; });
