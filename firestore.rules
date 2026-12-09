@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && !request.auth.token.firebase.sign_in_provider.matches('anonymous'); }
+
+    // i binder di ogni utente: li legge e li scrive solo il proprietario
+    match /users/{uid}/binders/{bid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.id == bid
+        && request.resource.data.pages is list && request.resource.data.pages.size() <= 120;
+    }
+
+    // interruttori dell'app (catalogo TCGdex, contatto segnalazioni): li legge chiunque, si cambiano solo dalla console
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // vetrine pubbliche (vista «Viaggio»): le legge chiunque, le scrive solo chi le possiede
+    match /vetrine/{bid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.resource.data.owner == request.auth.uid
+        && (resource == null || resource.data.owner == request.auth.uid);
+      allow delete: if signedIn() && (resource == null || resource.data.owner == request.auth.uid);
+    }
+  }
+}

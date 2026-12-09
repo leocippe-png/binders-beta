@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f4f1">
+<meta name="description" content="Binders: progetta, completa e racconta i tuoi binder di carte collezionabili.">
+<title>Binders · beta</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Binders è una web app in beta per progettare e completare binder di carte collezionabili. Si creano binder da zero o da template, si compila ogni tasca con stato e priorità, si segue la mancolista e si pubblica una vetrina da sfogliare come un viaggio a tappe, con QR da stampare.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+ --bg:#f5f4f1;--paper:#ffffff;--ink:#1b1d23;--muted:#6a6d75;--line:#dad8d2;--accent:#3346d3;--accent-2:#e3e6fb;
+ --ok:#3346d3;--ok-2:#e3e6fb;--wait:#e4572e;--wait-2:#fde6df;--todo:#a3a6ad;--todo-2:#ecedef;
+ --f-display:"Bricolage Grotesque",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;--f-story:"Newsreader",Georgia,serif;--f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+ --r:14px;--shadow:0 1px 2px rgba(29,36,51,.06),0 6px 20px rgba(29,36,51,.06)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+[hidden]{display:none!important}
+a{color:inherit}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;line-height:1.15;text-wrap:balance}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+header.top{position:sticky;top:0;z-index:20;background:rgba(245,244,241,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:58px}
+.logo{font-family:var(--f-display);font-weight:700;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo i{display:inline-grid;grid-template-columns:repeat(3,6px);gap:2px}
+.logo i b{width:6px;height:8px;border-radius:1.5px;background:var(--ink)}
+.logo i b:nth-child(5){background:var(--accent)}
+.beta{font:600 10px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:2px 7px}
+.sp{flex:1}
+.btn{font:inherit;font-weight:600;border-radius:99px;padding:9px 16px;min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.acc{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.sm{padding:5px 12px;min-height:32px;font-size:13px}
+.btn.danger{color:#b42318}
+main{padding:22px 0 90px}
+.banner{background:var(--wait-2);border:1px solid #efd9a8;border-radius:var(--r);padding:10px 14px;font-size:13.5px;margin-bottom:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.muted{color:var(--muted)}
+.grid-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.bcard{text-decoration:none;display:grid;gap:10px;cursor:pointer}
+.bcard .cover{aspect-ratio:4/3;border-radius:10px;background:var(--ink);display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:12px;overflow:hidden}
+.bcard .cover span{border-radius:4px;background:rgba(255,255,255,.08);background-size:cover;background-position:center}
+.bcard .cover span.has{background-color:#3a4256}
+.bar{height:6px;border-radius:99px;background:var(--todo-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.new{border:1.5px dashed #cbc3b5;background:transparent;box-shadow:none;display:grid;place-items:center;min-height:200px;color:var(--muted);font-weight:600}
+label.f{display:grid;gap:5px;font-weight:600;font-size:13px}
+label.f small{font-weight:400;color:var(--muted)}
+input,select,textarea{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-2);border-color:var(--accent)}
+.form{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.choice label{border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:4px;background:#fff}
+.choice label:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 3px var(--accent-2)}
+.choice input{width:auto;margin:0}
+.choice b{display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0;overflow-x:auto}
+.tabs a{padding:10px 14px;text-decoration:none;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a.on{color:var(--ink);border-color:var(--accent)}
+.bhead{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.bhead h1{font-size:clamp(26px,5vw,36px)}
+.stats b,.page header small,table.wl td:nth-child(2),table.wl td:nth-child(4){font-family:var(--f-mono)}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.stats b{color:var(--ink)}
+.tappa{margin:26px 0 8px}
+.tappa .cap{font:600 11px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.tappa h2{font-size:22px;margin-top:2px}
+.tappa p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:12px}
+.page{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
+.page.full{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok-2)}
+.page header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.page header b{font-size:13.5px}
+.page header small{color:var(--muted);font-size:12px;white-space:nowrap}
+.pockets{display:grid;gap:6px}
+.pocket{aspect-ratio:63/88;border-radius:6px;border:1px dashed #d3ccbf;background:#faf8f4;cursor:pointer;position:relative;overflow:hidden;padding:5px;display:flex;flex-direction:column;justify-content:flex-end;font-size:10.5px;line-height:1.25;text-align:left;font-family:inherit;color:inherit}
+.pocket:hover{border-color:var(--ink)}
+.pocket.filled{border-style:solid;background:#fff}
+.pocket .img{position:absolute;inset:0;background-size:cover;background-position:center}
+.pocket.st0 .img{filter:grayscale(1) opacity(.45)}
+.pocket .lbl{position:relative;background:rgba(255,255,255,.9);border-radius:4px;padding:2px 4px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pocket .dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;z-index:1}
+.pocket .dot::before{content:"";position:absolute;inset:-9px}
+.pocket .dot{width:15px;height:15px;display:grid;place-items:center;font-size:9px;color:#fff;font-weight:700;line-height:1}
+.st0 .dot{background:#fff;border:1.5px dashed var(--todo)}.st1 .dot{background:var(--wait)}.st1 .dot::after{content:"→"}.st2 .dot{background:var(--ok)}.st2 .dot::after{content:"✓"}
+.pocket .plus{position:absolute;inset:0;display:grid;place-items:center;color:#b9b1a3;font-size:20px}
+.pocket .kind{position:absolute;top:4px;left:5px;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend .l0::before{background:#fff;border:1.5px dashed var(--todo);box-sizing:border-box}.legend .l1::before{background:var(--wait)}.legend .l2::before{background:var(--ok)}
+dialog{border:none;border-radius:18px;padding:0;width:min(560px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--ink)}
+dialog::backdrop{background:rgba(29,36,51,.45)}
+.dlg{padding:20px;display:grid;gap:14px}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;padding-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;background:#fff;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;border-radius:99px;padding:6px 12px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;max-height:260px;overflow:auto}
+.results{align-items:start}.results .cap{display:block;font-size:10.5px;color:var(--muted);text-align:center;margin-top:-4px}
+.results button{border:1px solid var(--line);border-radius:6px;padding:0;background:#fff;cursor:pointer;aspect-ratio:63/88;overflow:hidden}
+.results img{width:100%;height:100%;object-fit:cover;display:block}
+.prev{display:flex;gap:12px;align-items:flex-start}
+.prev .ph{width:84px;aspect-ratio:63/88;border-radius:6px;background:#eee center/cover;flex:none;border:1px solid var(--line)}
+table.wl{width:100%;border-collapse:collapse;font-size:14px}
+table.wl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+table.wl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 9px}
+.p0{background:var(--todo-2);color:#4a4d55}.p1{background:var(--wait-2);color:#8f2f12}.p2{background:var(--ok-2);color:#2333a8}
+.links a{font-size:12.5px;margin-right:8px;color:var(--muted)}
+.toast[hidden]{display:none!important}
+.toast{max-width:min(92vw,520px);border-radius:16px!important;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:99;box-shadow:var(--shadow)}
+.empty{text-align:center;padding:40px 16px;color:var(--muted)}
+.auth{max-width:420px;margin:40px auto}
+.hero{text-align:center;padding:30px 0 10px}
+.hero h1{font-size:clamp(32px,7vw,52px)}
+.hero p{max-width:46ch;margin:10px auto 0;color:var(--muted);font-size:16.5px}
+.tlist{display:grid;gap:10px}
+.titem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.share{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.share input{flex:1;min-width:220px}
+.switch{display:flex;gap:10px;align-items:center;font-weight:600}
+.switch input{width:auto}
+
+.info h1{font-size:30px}.info h2{font-size:19px;margin:22px 0 6px}.info p,.info li{max-width:68ch}
+footer.legal a{color:var(--ink)}
+footer.legal{font-size:12px;color:var(--muted);padding-bottom:40px;max-width:760px}
+.attrib{font-size:12px;color:var(--muted);margin:0}
+body.viaggio footer.legal{display:none}
+.toast{display:flex;gap:12px;align-items:center}
+.toast button{font:inherit;font-weight:700;background:none;border:0;color:#aab4ff;cursor:pointer;padding:4px 2px}
+.hintbar{display:flex;gap:10px;align-items:center;background:var(--accent-2);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
+.pocket.hint{border:2px solid var(--accent);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(51,70,211,.35)}50%{box-shadow:0 0 0 6px rgba(51,70,211,0)}}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+.tick-on .pocket.filled{cursor:copy}
+.tick-on .pocket:not(.filled){opacity:.45;pointer-events:none}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;font-weight:600;cursor:pointer}
+.chk input{width:auto}
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.spread .solo{grid-column:span 1}
+.spread .ghostp{border:1px dashed var(--line);border-radius:var(--r);min-height:120px;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.snav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0}
+.snav b{font-family:var(--f-mono);font-size:13px}
+.wl-cards{display:none;gap:8px}.wlc{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px;box-shadow:none;cursor:pointer}
+@media (max-width:560px){.wl-table{display:none}.wl-cards{display:grid}}
+.got{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--ok);color:var(--ok);background:#fff;border-radius:99px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.empty-hero{text-align:center;padding:30px 16px}
+.empty-hero .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+@media (max-width:560px){.spread{grid-template-columns:1fr}.pocket{font-size:9.5px}}
+@media (pointer:coarse){.btn.sm,.seg button,.got{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Viaggio: la vetrina pubblica, in sola lettura */
+body.viaggio{background:#111216;color:#ecebe7}
+body.viaggio header.top{display:none}
+.v-cover{min-height:92svh;display:grid;place-items:center;text-align:center;padding:40px 18px;position:relative;background:radial-gradient(80% 60% at 50% 35%,color-mix(in srgb,var(--v-acc) 22%,transparent),transparent 70%)}
+.v-cover .fr{position:absolute;inset:14px;border:1px solid color-mix(in srgb,var(--v-acc) 40%,transparent);border-radius:18px;pointer-events:none}
+.v-cover h1{font-size:clamp(44px,11vw,104px);letter-spacing:.06em;color:var(--v-acc)}
+.v-cover p{max-width:40ch;margin:14px auto 0;font-size:17px;opacity:.9}
+.v-cover .by{opacity:.6;font-size:13px;margin-top:10px}
+.v-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:color-mix(in srgb,var(--v-acc) 30%,transparent);border-radius:14px;overflow:hidden;margin:0 auto 40px;max-width:760px}
+.v-facts div{background:#111216;padding:16px;text-align:center}
+.v-facts b{display:block;font-family:var(--f-display);font-size:30px;color:var(--v-acc)}
+.v-facts small{opacity:.65}
+.v-ix{max-width:760px;margin:0 auto 30px}
+.v-ix h2{margin-bottom:10px}
+.v-ix a{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);text-decoration:none}
+.v-ix a small{opacity:.55}
+.v-t{max-width:1040px;margin:0 auto;padding:40px 0;border-top:1px solid rgba(255,255,255,.08)}
+.v-t .cap{color:var(--v-acc);font:600 11px var(--f-body);letter-spacing:.16em;text-transform:uppercase}
+.v-t h2{font-size:clamp(26px,5vw,38px);margin:4px 0 8px}
+.v-t p.d{font-family:var(--f-story);font-style:italic;font-size:18px;opacity:.85;max-width:62ch;margin:0 0 18px}
+.v-spread{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,440px));gap:18px}
+.v-page{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px}
+.v-page h3{font-size:15px;margin:0 0 8px;font-family:var(--f-body);font-weight:600;opacity:.85}
+.v-page .pockets{gap:6px}
+.v-pk{aspect-ratio:63/88;border-radius:6px;background:rgba(255,255,255,.05) center/cover;position:relative;overflow:hidden;cursor:pointer;border:0;padding:0}
+.v-pk.miss{opacity:.32;filter:grayscale(1)}
+.v-pk em{position:absolute;inset:8px 6px auto;font-style:normal;font-size:11px;line-height:1.25;text-align:center;opacity:.85}.v-pk em small{display:block;opacity:.65;font-size:9.5px;margin-top:3px}
+.v-pk span{position:absolute;inset:auto 4px 4px;font-size:10px;line-height:1.2;background:rgba(0,0,0,.55);color:#fff;border-radius:3px;padding:2px 4px;text-align:left}
+.v-foot{text-align:center;padding:50px 16px;opacity:.7;font-size:13px}
+.v-foot a{color:var(--v-acc)}
+.v-lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:grid;place-items:center;z-index:50;padding:20px}
+.v-lb div{max-width:340px;text-align:center}
+.v-lb img{width:100%;border-radius:12px}
+@media (max-width:560px){.pages{grid-template-columns:1fr}.hide-s{display:none}.tabs a{padding:10px 8px;font-size:14px}.tabs{gap:0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="logo" href="#/"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Binders</a><span class="beta">beta</span>
+ <span class="sp"></span>
+ <span id="who" class="muted hide-s" style="font-size:13px"></span>
+ <button class="btn sm ghost" id="logout" hidden>Esci</button>
+</div></header>
+<main><div class="wrap" id="view"></div></main>
+<footer class="legal wrap" id="legal"></footer>
+<dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script src="flags.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+// Firebase si carica solo se configurato: senza, l'app parte in modalità demo
+if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) {
+  document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"><\/script>' +
+    '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"><\/script>' +
+    '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"><\/script>');
+}
+</script>
+<script src="store.js"></script>
+<script src="templates.js"></script>
+<script src="qrcode.js"></script>
+<script src="info.js"></script>
+<script>
+"use strict";
+const S = window.BindersStore, $ = s => document.querySelector(s), view = $("#view");
+const ST = ["Da trovare", "Ordinata", "Nel binder"];
+const GIOCHI = ["Pokémon", "One Piece", "Lorcana", "Magic: The Gathering", "Yu-Gi-Oh!", "Carte sportive", "Altro"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let user = null, cur = null; // cur: binder aperto
+const F = window.BINDERS_FLAGS || { tcgdex: true, contatto: "" };
+const TCG_HOST = "assets.tcgdex.net";
+const isTcg = u => typeof u === "string" && u.includes(TCG_HOST);
+// le immagini del catalogo si vedono solo se il catalogo è acceso (interruttore remoto)
+const showImg = u => u && (F.tcgdex || !isTcg(u)) ? u : "";
+const ATTRIB = "Catalogo e immagini: TCGdex (tcgdex.net), progetto open source non ufficiale. Le immagini sono caricate direttamente da TCGdex: Binders non le copia né le ospita. Le illustrazioni appartengono ai rispettivi titolari dei diritti.";
+const DISCLAIMER = "Binders è un progetto indipendente. Non è prodotto, sponsorizzato, approvato né affiliato con The Pokémon Company, Nintendo, Creatures Inc., GAME FREAK, Wizards of the Coast, Bandai, Ravensburger, Disney o altri titolari dei giochi citati. Pokémon e i nomi dei personaggi sono marchi di Nintendo; gli altri marchi appartengono ai rispettivi titolari e sono citati solo per indicare con quali giochi l'app è compatibile. Le immagini delle carte restano dei rispettivi titolari.";
+const segnala = (testo, oggetto) => F.contatto ? `<a href="mailto:${esc(F.contatto)}?subject=${encodeURIComponent(oggetto)}">${testo}</a> (${esc(F.contatto)})` : "";
+const eur = n => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(n);
+const tcgCache = new Map(); // ricerche già fatte in questa sessione: non si richiedono di nuovo
+
+function ask(msg, ok = "Conferma") { return new Promise(res => { const d = $("#dlg"); $("#dlg-body").innerHTML = `<p style="margin:0;font-size:16px">${esc(msg)}</p><div class="acts"><button class="btn" id="an">Annulla</button><button class="btn pri" id="ay">${esc(ok)}</button></div>`;
+  const end = v => { d.close(); res(v); }; $("#an").onclick = () => end(false); $("#ay").onclick = () => end(true); d.showModal(); }); }
+function toast(m, undo) { const long = m.length > 70;
+  const t = $("#toast"); t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button type="button">Annulla</button>` : ""}`; t.hidden = false;
+  if (undo) t.querySelector("button").onclick = async () => { t.hidden = true; await undo(); };
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, undo ? 5000 : long ? 7000 : 2600);
+}
+// salva una modifica e offre «Annulla» per 5 secondi, rimettendo il binder com'era
+async function saveUndo(b, msg, before, after) {
+  await save(b); toast(msg, async () => { await S.save(before); toast("Modifica annullata"); after && after(); });
+}
+function filled(s) { return s && (s.t === "c" || s.t === "p"); }
+function stats(b) {
+  let tot = 0, have = 0, ord = 0, full = 0;
+  b.pages.forEach(p => { let pt = 0, ph = 0; p.s.forEach(s => { if (filled(s)) { tot++; pt++; if (s.st === 2) { have++; ph++; } if (s.st === 1) ord++; } }); if (pt && pt === ph && pt === b.tasche) full++; });
+  return { tot, have, ord, full, pct: tot ? Math.round(have / tot * 100) : 0 };
+}
+function cols(n) { return n === 4 ? 2 : n === 12 ? 4 : 3; }
+function emptyPage(n, k) { return { n, h: "", s: Array.from({ length: k }, () => ({ t: "" })) }; }
+function newBinder(o) {
+  const k = +o.tasche || 9, np = Math.max(1, Math.min(120, +o.pagine || 20));
+  return { id: S.newId(), nome: o.nome || "Il mio binder", gioco: o.gioco || "Altro", sottotitolo: o.sottotitolo || "",
+    tasche: k, pages: Array.from({ length: np }, (_, i) => emptyPage(i + 1, k)), tappe: [], pubblico: false,
+    tema: o.tema || "#8d9bff", creato: Date.now() };
+}
+async function save(b, msg) {
+  const size = new Blob([JSON.stringify(b)]).size;
+  if (S.mode === "cloud" && size > 900000) { toast("Il binder è troppo pesante: usa link alle immagini invece di caricarle."); throw new Error("size"); }
+  try { await S.save(b); if (msg) toast(msg); }
+  catch (e) { toast(e.code === "spazio" ? "Spazio finito su questo telefono: la carta non è salvata. Usa un link all'immagine al posto della foto, oppure esporta ed elimina un binder." : e.message === "size" ? "Troppo pesante" : "Non salvato: " + (e.message || e)); throw e; }
+}
+
+// ---------- router ----------
+function legalFooter() { $("#legal").innerHTML = `<p><a href="#/info"><b>Info e privacy</b></a> · ${esc(DISCLAIMER)}${F.contatto ? " Segnalazioni: " + segnala(esc(F.contatto), "Segnalazione Binders") : ""}</p>`; }
+legalFooter();
+// tutto il sito resta fuori dai motori di ricerca (meta robots nell'intestazione), vetrine comprese
+async function route() {
+  if (window.BINDERS_FLAGS_READY) { await window.BINDERS_FLAGS_READY; legalFooter(); }
+  const h = location.hash.slice(1) || "/", p = h.split("/").filter(Boolean);
+  const key = p.slice(0, 2).join("/"); if (route.last !== key) { window.scrollTo(0, 0); route.last = key; }
+  document.body.classList.remove("viaggio"); document.body.style.cssText = "";
+  if (p[0] === "v") return viaggio(p[1]);
+  if (S.mode === "cloud" && !user) return authView();
+  if (p[0] === "nuovo") return nuovo();
+  if (p[0] === "info") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_INFO(F.contatto)}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
+  if (p[0] === "b") return binderView(p[1], p[2] || "pagine");
+  return home();
+}
+window.addEventListener("hashchange", route);
+S.onAuth(u => { user = u; $("#who").textContent = u && u.email ? u.email : ""; $("#logout").hidden = !(u && u.email); route(); });
+$("#logout").onclick = () => S.signOut().then(() => location.hash = "#/");
+
+// ---------- accesso ----------
+function authView() {
+  view.innerHTML = `<div class="hero"><h1>I tuoi binder, raccontati bene.</h1><p>Progetta ogni pagina, segui cosa ti manca e condividi il binder come un racconto da sfogliare.</p></div>
+  <div class="card auth"><div class="seg" id="am"><button class="on" data-m="in">Accedi</button><button data-m="up">Crea account</button></div>
+  <form class="form" id="af" style="margin-top:14px">
+   <label class="f">Email<input type="email" name="email" required autocomplete="email"></label>
+   <label class="f">Password<input type="password" name="pw" required minlength="6" autocomplete="current-password"></label>
+   <button class="btn pri" type="submit" id="ab">Accedi</button>
+   <button class="btn ghost sm" type="button" id="reset">Password dimenticata?</button>
+   <p class="muted" id="aerr" style="margin:0;font-size:13px"></p></form></div>`;
+  let m = "in";
+  $("#am").onclick = e => { const b = e.target.closest("button"); if (!b) return; m = b.dataset.m; [...$("#am").children].forEach(x => x.classList.toggle("on", x === b)); $("#ab").textContent = m === "in" ? "Accedi" : "Crea account"; };
+  $("#af").onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
+    try { await (m === "in" ? S.signIn : S.signUp)(f.get("email"), f.get("pw")); } catch (er) { $("#aerr").textContent = er.message; } };
+  $("#reset").onclick = async () => { const em = $("#af").email.value; if (!em) return $("#aerr").textContent = "Scrivi prima la tua email.";
+    try { await S.reset(em); $("#aerr").textContent = "Ti abbiamo mandato un'email per reimpostare la password."; } catch (er) { $("#aerr").textContent = er.message; } };
+}
+
+// ---------- home ----------
+async function home() {
+  const list = await S.list();
+  if (!list.length) {
+    view.innerHTML = `${S.mode === "demo" ? `<div class="banner"><b>Versione di prova.</b> I tuoi binder restano salvati solo su questo dispositivo.</div>` : ""}
+    <div class="card empty-hero"><h1 style="font-size:30px">Il tuo primo binder</h1><p class="muted" style="max-width:44ch;margin:8px auto 0">Progetta le pagine, segna le carte che hai e quelle che ti mancano, poi racconta il binder con una vetrina da sfogliare.</p>
+    <div class="btns"><a class="btn acc" href="#/nuovo">+ Crea il tuo binder</a><button class="btn" id="ex">Guarda un esempio</button><label class="btn" style="cursor:pointer">Importa binder<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>`;
+    $("#imp").onchange = e => importa(e.target.files[0]);
+    $("#ex").onclick = async () => { const b = window.BINDERS_ESEMPIO(newBinder, S.newId); await save(b, "Binder di esempio creato: modificalo come vuoi"); location.hash = "#/b/" + b.id; };
+    return;
+  }
+  view.innerHTML = `${S.mode === "demo" ? `<div class="banner">Versione di prova: i binder sono salvati solo in questo browser. Ogni tanto tocca «Esporta tutti» per tenerne una copia.</div>` : ""}
+  <div class="bhead"><div><h1>I tuoi binder</h1><p class="muted" style="margin:4px 0 0">${list.length ? list.length + (list.length === 1 ? " binder" : " binder") : "Comincia dal primo: ci vogliono due minuti."}</p></div><span class="sp"></span><label class="btn sm" style="cursor:pointer">Importa binder<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn sm" id="expall">Esporta tutti</button><a class="btn acc" href="#/nuovo">+ Nuovo binder</a></div>
+  <div class="grid-b">${list.map(b => { const s = stats(b); const imgs = [];
+    b.pages.forEach(p => p.s.forEach(x => { if (showImg(x.img) && imgs.length < 9) imgs.push(x.img); }));
+    return `<a class="card bcard" href="#/b/${b.id}"><div class="cover">${Array.from({ length: 9 }, (_, i) => `<span class="${imgs[i] ? "has" : ""}" style="${imgs[i] ? `background-image:url('${esc(imgs[i])}')` : ""}"></span>`).join("")}</div>
+     <div><h3 style="font-size:18px">${esc(b.nome)}</h3><div class="muted" style="font-size:13px">${esc(b.gioco)} · ${b.pages.length} pagine${b.pubblico ? " · vetrina pubblica" : ""}</div></div>
+     <div class="bar"><i style="width:${s.pct}%"></i></div><div class="muted" style="font-size:12.5px">${s.have} di ${s.tot} nel binder · ${s.pct}%</div></a>`; }).join("")}
+   <a class="card new" href="#/nuovo">+ Nuovo binder</a></div>`;
+  $("#expall").onclick = () => download("binders-" + new Date().toLocaleDateString("it-IT").replace(/\//g, "-") + ".json", { binders: list });
+  $("#imp").onchange = e => importa(e.target.files[0]);
+}
+function download(name, data) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+async function importa(file) {
+  if (!file) return;
+  try { const d = JSON.parse(await file.text()), arr = Array.isArray(d.binders) ? d.binders : [d], have = new Set((await S.list()).map(b => b.id)); let n = 0;
+    for (const b of arr) { if (!b || !Array.isArray(b.pages) || !b.tasche) continue; if (have.has(b.id)) { b.id = S.newId(); b.nome += " (importato)"; } await S.save(b); n++; }
+    toast(n ? (n === 1 ? "Binder importato" : n + " binder importati") : "Nel file non c'è nessun binder di Binders"); home();
+  } catch (e) { toast(e.code === "spazio" ? "Spazio finito su questo telefono" : "File non valido: scegli un file .json esportato da Binders"); } }
+
+// ---------- nuovo binder ----------
+function nuovo() {
+  const T = window.BINDERS_TEMPLATES || [];
+  view.innerHTML = `<div class="card" style="max-width:720px;margin:0 auto"><h1 style="font-size:28px">Nuovo binder</h1><p class="muted" style="margin:4px 0 16px">Dagli un nome e scegli come partire. Potrai cambiare tutto dopo.</p>
+  <form class="form" id="nf">
+   <label class="f">Nome<input name="nome" required placeholder="Es. Il mio viaggio, Illustratori preferiti…" maxlength="60"></label>
+   <div class="row"><label class="f">Gioco<select name="gioco">${GIOCHI.map(g => `<option>${g}</option>`).join("")}</select></label>
+    <label class="f">Pagine<input name="pagine" type="number" min="1" max="120" value="20"></label>
+    <label class="f">Tasche per pagina<select name="tasche"><option value="9" selected>9 (3×3)</option><option value="4">4 (2×2)</option><option value="12">12 (4×3)</option></select></label></div>
+   <div class="f" style="font-weight:600;font-size:13px">Come vuoi partire?</div>
+   <div class="choice">
+    <label><b><input type="radio" name="tpl" value="" checked>Binder vuoto</b><span class="muted" style="font-size:13px">Tutte le pagine libere: decidi tu cosa mettere.</span></label>
+    ${T.map(t => `<label><b><input type="radio" name="tpl" value="${t.id}">${esc(t.nome)}</b><span class="muted" style="font-size:13px">${esc(t.desc)}</span></label>`).join("")}
+   </div>
+   <div style="display:flex;gap:8px;justify-content:flex-end"><a class="btn" href="#/">Annulla</a><button class="btn pri">Crea binder</button></div>
+  </form></div>`;
+  $("#nf").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    let b = newBinder(f); const t = T.find(x => x.id === f.tpl); if (t) b = t.applica(b, S.clone);
+    await save(b, "Binder creato"); location.hash = "#/b/" + b.id; };
+}
+
+// ---------- binder ----------
+async function binderView(id, tab) {
+  cur = await S.get(id);
+  if (!cur) { view.innerHTML = `<div class="empty">Binder non trovato. <a href="#/">Torna ai tuoi binder</a></div>`; return; }
+  const s = stats(cur), T = [["pagine", "Pagine"], ["sfoglia", "Sfoglia"], ["mancolista", "Mancolista"], ["viaggio", "Vetrina"], ["impostazioni", "Struttura"]];
+  view.innerHTML = `<div class="bhead"><div><a href="#/" class="muted" style="font-size:13px;text-decoration:none">← I tuoi binder</a><h1>${esc(cur.nome)}</h1>
+   <div class="stats"><span><b>${s.have}</b>/${s.tot} nel binder</span><span><b>${s.ord}</b> ordinate</span><span><b>${s.full}</b> pagine complete</span><span>${esc(cur.gioco)}</span></div></div>
+   <span class="sp"></span><div style="min-width:180px;flex:0 1 240px"><div class="bar"><i style="width:${s.pct}%"></i></div><div class="muted" style="font-size:12px;margin-top:4px;text-align:right">${s.pct}% delle carte scelte · ${cur.pages.length * cur.tasche} tasche</div></div></div>
+  <nav class="tabs">${T.map(([k, l]) => `<a href="#/b/${id}/${k}" class="${k === tab ? "on" : ""}">${l}</a>`).join("")}</nav><div id="tab"></div>`;
+  ({ pagine: tabPagine, sfoglia: tabSfoglia, mancolista: tabManco, viaggio: tabViaggio, impostazioni: tabStruttura }[tab] || tabPagine)();
+}
+function refreshHead() { const s = stats(cur), st = $(".stats"); if (!st) return;
+  st.innerHTML = `<span><b>${s.have}</b>/${s.tot} nel binder</span><span><b>${s.ord}</b> ordinate</span><span><b>${s.full}</b> pagine complete</span><span>${esc(cur.gioco)}</span>`;
+  const bar = $(".bhead .bar i"); if (bar) bar.style.width = s.pct + "%"; const l = bar && bar.parentNode.nextElementSibling; if (l) l.textContent = `${s.pct}% delle carte scelte · ${cur.pages.length * cur.tasche} tasche`; }
+function tappaDi(b, n) { return (b.tappe || []).find(t => n >= t.from && n <= t.to); }
+function pocketHtml(s, i, pn) {
+  if (!filled(s)) return `<button class="pocket" data-p="${pn}" data-i="${i}" aria-label="Tasca vuota"><span class="plus">+</span></button>`;
+  return `<button class="pocket filled st${s.st || 0}" data-p="${pn}" data-i="${i}">${showImg(s.img) ? `<span class="img" style="background-image:url('${esc(s.img)}')"></span>` : `<span class="kind">${s.t === "p" ? "stampa" : "carta"}</span>`}<span class="dot" data-tap="1" title="Tocca per cambiare stato"></span><span class="lbl">${esc(s.n || "Senza nome")}</span></button>`;
+}
+let tick = false; // modalità spunta: ogni tocco fa avanzare lo stato della carta
+function tabPagine() {
+  const b = cur, vuoto = !b.pages.some(p => p.s.some(filled));
+  let html = `${vuoto ? `<div class="hintbar">Tocca la tasca evidenziata per aggiungere la prima carta.</div>` : ""}
+   <div class="toolbar"><div class="legend"><span class="l0">Da trovare</span><span class="l1">Ordinata</span><span class="l2">Nel binder</span><span>· tocca il pallino per cambiare stato</span></div><span class="sp"></span>
+   ${vuoto ? "" : `<label class="chk"><input type="checkbox" id="tick" ${tick ? "checked" : ""}> Modalità spunta</label>`}</div>
+   ${tick ? `<p class="muted" style="font-size:13px;margin:0 0 6px">Ogni tocco su una carta la porta allo stato successivo: da trovare → ordinata → nel binder.</p>` : ""}`, last = null, open = false;
+  b.pages.forEach(p => {
+    const t = tappaDi(b, p.n);
+    if (t !== last) { if (open) html += `</div>`; html += t ? `<div class="tappa">${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ""}<h2>${esc(t.title)}</h2>${t.desc ? `<p>${esc(t.desc)}</p>` : ""}</div>` : (last ? `<div class="tappa"><h2>Altre pagine</h2></div>` : ""); html += `<div class="pages">`; open = true; last = t; }
+    const pt = p.s.filter(filled).length, ph = p.s.filter(x => filled(x) && x.st === 2).length;
+    html += `<section class="page ${pt && ph === b.tasche ? "full" : ""}"><header><b>${esc(p.h || "Pagina " + p.n)}</b><small>p. ${p.n} · ${ph}/${pt}</small></header>
+     <div class="pockets" style="grid-template-columns:repeat(${cols(b.tasche)},1fr)">${p.s.map((s, i) => pocketHtml(s, i, p.n)).join("")}</div></section>`;
+  });
+  if (open) html += `</div>`;
+  $("#tab").innerHTML = html; $("#tab").classList.toggle("tick-on", tick);
+  if (vuoto) { const f = $("#tab .pocket"); f && f.classList.add("hint"); }
+  const tk = $("#tick"); if (tk) tk.onchange = () => { tick = tk.checked; tabPagine(); };
+  $("#tab").onclick = async e => { const k = e.target.closest(".pocket"); if (!k) return;
+    const pn = +k.dataset.p, i = +k.dataset.i;
+    if (!tick && !e.target.closest(".dot")) return editPocket(pn, i);
+    const before = S.clone(b), s = b.pages.find(p => p.n === pn).s[i]; if (!filled(s)) return;
+    s.st = ((s.st || 0) + 1) % 3; if (s.st === 2) s.arrivo = Date.now();
+    await saveUndo(b, `${s.n || "Carta"}: ${ST[s.st]}`, before, () => binderView(b.id, "pagine"));
+    refreshHead(); const y = scrollY; tabPagine(); scrollTo(0, y); };
+}
+
+// ---------- scheda tasca ----------
+function editPocket(pn, i) {
+  const b = cur, page = b.pages.find(p => p.n === pn), wasFilled = filled(page.s[i]), s = Object.assign({ t: "c", st: 0, prio: 2 }, page.s[i]);
+  if (!s.t) s.t = "c";
+  const dlg = $("#dlg"), poke = b.gioco === "Pokémon" && F.tcgdex;
+  $("#dlg-body").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:20px">Pagina ${pn} · tasca ${i + 1}</h2><button class="btn sm ghost" id="x">✕</button></div>
+   <div class="seg" id="kind"><button data-k="c" class="${s.t === "c" ? "on" : ""}">Carta</button><button data-k="p" class="${s.t === "p" ? "on" : ""}">Stampa o altro</button></div>
+   <div class="f"><span style="font-weight:600;font-size:13px">Stato</span><div class="seg" id="fst">${ST.map((l, k) => `<button data-s="${k}" class="${(s.st || 0) === k ? "on" : ""}">${l}</button>`).join("")}</div></div>
+   ${poke ? `<div class="f" style="display:grid;gap:6px"><label class="f">Cerca nel catalogo <small>Catalogo pubblico TCGdex: scegli la carta e compilo io il resto.</small></label>
+     <div style="display:flex;gap:6px"><input id="q" placeholder="Nome della carta, es. Lapras"><select id="ql" style="width:auto"><option value="it">IT</option><option value="en">EN</option><option value="ja">JA</option></select><button class="btn sm" id="qb">Cerca</button></div><div class="results" id="res"></div><p class="attrib">${esc(ATTRIB)}</p></div>` : ""}
+   ${!poke && b.gioco !== "Pokémon" && !wasFilled ? `<p class="muted" style="font-size:13px;margin:0">Il catalogo per ora c'è solo per Pokémon: scrivi nome e set a mano e, se vuoi, aggiungi una foto.</p>` : ""}
+   <div class="prev"><div class="ph" id="ph" style="${showImg(s.img) ? `background-image:url('${esc(s.img)}')` : ""}"></div>
+    <div class="form" style="flex:1"><label class="f">Nome<input id="fn" value="${esc(s.n)}" maxlength="80"></label>
+     <label class="f">Set e numero<input id="fs" value="${esc(s.set)}" placeholder="Es. Set Base 4/102" maxlength="80"></label></div></div>
+   <label class="f">Immagine <small>Link a un'immagine, oppure carica una foto della tua copia.</small><div style="display:flex;gap:6px"><input id="fi" value="${esc(s.img && !String(s.img).startsWith("data:") ? s.img : "")}" placeholder="https://…"><label class="btn sm" style="cursor:pointer">Carica<input type="file" accept="image/*" id="fu" hidden></label></div></label>
+   <div class="row"><label class="f">Priorità<select id="fp">${["Alta", "Media", "Bassa"].map((l, k) => `<option value="${k + 1}" ${s.prio === k + 1 ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    <label class="f">Prezzo massimo (€) <small>privato</small><input id="fm" type="number" min="0" step="0.5" value="${s.max ?? ""}"></label></label></div>
+   <label class="f">Nota <small>visibile nella vetrina</small><textarea id="fno" maxlength="400">${esc(s.note)}</textarea></label>
+   <div class="acts">${wasFilled ? `<button class="btn danger sm" id="clr">Svuota tasca</button>` : ""}<span class="sp"></span><button class="btn" id="cn">Annulla</button><button class="btn pri" id="ok">Salva</button></div>`;
+  dlg.showModal(); if (poke && !wasFilled) setTimeout(() => $("#q") && $("#q").focus(), 50);
+  let img = s.img || "";
+  const setImg = u => { img = u; $("#ph").style.backgroundImage = u ? `url('${u}')` : ""; };
+  const close = () => dlg.close();
+  $("#x").onclick = $("#cn").onclick = close;
+  $("#kind").onclick = e => { const k = e.target.closest("button"); if (!k) return; s.t = k.dataset.k; [...$("#kind").children].forEach(x => x.classList.toggle("on", x === k)); };
+  $("#fst").onclick = e => { const k = e.target.closest("button"); if (!k) return; s.st = +k.dataset.s; [...$("#fst").children].forEach(x => x.classList.toggle("on", x === k)); };
+  $("#fi").oninput = e => setImg(e.target.value.trim());
+  $("#fu").onchange = e => { const f = e.target.files[0]; if (f) compress(f).then(d => { setImg(d); $("#fi").value = ""; }); };
+  if (poke) {
+    const go = async () => { const q = $("#q").value.trim(), l = $("#ql").value; if (!q) return; $("#res").innerHTML = `<span class="muted">Cerco…</span>`;
+      try { const key = l + "|" + q.toLowerCase(); let r = tcgCache.get(key);
+        if (!r) { r = await fetch(`https://api.tcgdex.net/v2/${l}/cards?name=${encodeURIComponent(q)}`).then(r => r.json()); tcgCache.set(key, r); }
+        const a = (Array.isArray(r) ? r : []).filter(c => c.image).slice(0, 60);
+        $("#res").innerHTML = a.length ? a.map(c => `<button data-id="${esc(c.id)}" data-l="${l}" title="${esc(c.name)} · ${esc(c.id)}"><img loading="lazy" src="${esc(c.image)}/low.webp" alt="${esc(c.name)}"></button><small class="cap">${esc(c.localId)} · ${esc(String(c.id).split("-")[0])}</small>`).join("") : `<span class="muted">Nessuna carta trovata in questa lingua. Prova con EN o scrivi nome e set qui sotto.</span>`;
+      } catch (er) { $("#res").innerHTML = `<span class="muted">Catalogo non raggiungibile.</span>`; } };
+    $("#qb").onclick = e => { e.preventDefault(); go(); };
+    $("#q").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+    $("#res").onclick = async e => { const k = e.target.closest("button"); if (!k) return;
+      try { const c = await fetch(`https://api.tcgdex.net/v2/${k.dataset.l}/cards/${encodeURIComponent(k.dataset.id)}`).then(r => r.json());
+        $("#fn").value = c.name; $("#fs").value = `${c.set?.name || ""} ${c.localId}${c.set?.cardCount?.official ? "/" + c.set.cardCount.official : ""}`.trim(); setImg(c.image + "/high.webp"); $("#fi").value = c.image + "/high.webp";
+      } catch (er) { toast("Non riesco a leggere la carta"); } };
+  }
+  const back = () => { const y = scrollY, tab = location.hash.split("/")[3] || "pagine"; binderView(b.id, tab).then(() => scrollTo(0, y)); };
+  if (wasFilled) $("#clr").onclick = async () => { const before = S.clone(b); page.s[i] = { t: "" }; close(); await saveUndo(b, "Tasca svuotata", before, back); back(); };
+  $("#ok").onclick = async () => {
+    const n = { t: s.t, n: $("#fn").value.trim(), set: $("#fs").value.trim(), img, st: s.st || 0, prio: +$("#fp").value, note: $("#fno").value.trim() };
+    const m = $("#fm").value; if (m !== "") n.max = +m;
+    if (n.st === 2 && !(page.s[i] && page.s[i].st === 2)) n.arrivo = Date.now(); else if (page.s[i] && page.s[i].arrivo) n.arrivo = page.s[i].arrivo;
+    if (!n.n && !n.img) { $("#fn").focus(); return toast("Scrivi almeno il nome della carta"); }
+    const before = S.clone(b); page.s[i] = n; close(); await saveUndo(b, wasFilled ? "Carta aggiornata" : "Carta aggiunta", before, back); back();
+  };
+}
+function compress(file) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => {
+    const W = 372, H = 520, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    const sc = Math.max(W / im.width, H / im.height), w = im.width * sc, h = im.height * sc; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    res(c.toDataURL("image/jpeg", .72)); }; im.onerror = rej; im.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
+}
+
+// ---------- mancolista ----------
+let mf = { prio: false, noOrd: false };
+function tabManco() {
+  const b = cur; let rows = [];
+  b.pages.forEach(p => p.s.forEach((s, i) => { if (filled(s) && s.st !== 2) rows.push({ p: p.n, i, s }); }));
+  rows.sort((a, c) => (a.s.st - c.s.st) || ((a.s.prio || 2) - (c.s.prio || 2)) || a.p - c.p);
+  const all = rows.length; if (mf.prio) rows = rows.filter(r => r.s.prio === 1); if (mf.noOrd) rows = rows.filter(r => r.s.st === 0);
+  const tot = rows.filter(r => r.s.st === 0).reduce((a, r) => a + (r.s.max || 0), 0);
+  const q = s => encodeURIComponent(`${s.n} ${s.set || ""}`.trim());
+  const bar = `<div class="toolbar"><label class="chk"><input type="checkbox" id="mf1" ${mf.prio ? "checked" : ""}> Solo priorità alta</label><label class="chk"><input type="checkbox" id="mf2" ${mf.noOrd ? "checked" : ""}> Nascondi ordinate</label><span class="sp"></span>${rows.length ? `<button class="btn sm" id="cpl">Copia lista</button>` : ""}</div>`;
+  $("#tab").innerHTML = !all ? `<div class="empty">Niente da cercare: tutte le carte inserite sono nel binder.<br>Aggiungi carte alle tasche dalla scheda Pagine.</div>` : bar + (rows.length ? `<p class="muted" style="margin-top:0">${rows.filter(r => r.s.st === 0).length} da trovare, ${rows.filter(r => r.s.st === 1).length} ordinate${tot ? ` · budget massimo per le mancanti: <b>${eur(tot)}</b>` : ""}.</p>
+   <div class="card wl-table" style="padding:4px 8px;overflow-x:auto"><table class="wl"><thead><tr><th>Carta</th><th>Dove</th><th>Stato</th><th class="hide-s">Max</th><th>Cerca</th></tr></thead><tbody>
+   ${rows.map(r => `<tr><td><b>${esc(r.s.n || "Senza nome")}</b><div class="muted" style="font-size:12.5px">${esc(r.s.set)}${r.s.prio === 1 ? " · <b style='color:var(--accent)'>priorità alta</b>" : ""}</div></td>
+    <td>p. ${r.p}</td><td><span class="pill p${r.s.st}">${ST[r.s.st]}</span></td><td class="hide-s">${r.s.max != null ? eur(r.s.max) : "–"}</td>
+    <td class="links"><button class="got" data-p="${r.p}" data-i="${r.i}">Presa!</button><br><a target="_blank" rel="noopener" href="https://www.cardmarket.com/it/Search?searchString=${q(r.s)}">Cardmarket</a><a target="_blank" rel="noopener" href="https://www.ebay.it/sch/i.html?_nkw=${q(r.s)}">eBay</a><a target="_blank" rel="noopener" href="https://www.vinted.it/catalog?search_text=${q(r.s)}">Vinted</a></td></tr>`).join("")}
+   </tbody></table></div>
+   <div class="wl-cards">${rows.map(r => `<div class="card wlc" data-p="${r.p}" data-i="${r.i}"><div><b>${esc(r.s.n || "Senza nome")}</b>${r.s.prio === 1 ? ` <span class="pill p1">priorità alta</span>` : ""}<div class="muted" style="font-size:12.5px">${esc(r.s.set ? r.s.set + " · " : "")}p. ${r.p}, tasca ${r.i + 1}</div>
+     <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill p${r.s.st}">${ST[r.s.st]}</span>${r.s.max != null ? `<span class="muted" style="font-size:13px">max ${eur(r.s.max)}</span>` : ""}</div></div>
+     <div style="display:grid;gap:6px;justify-items:end"><button class="got" data-p="${r.p}" data-i="${r.i}">Presa!</button><span class="links"><a target="_blank" rel="noopener" href="https://www.cardmarket.com/it/Search?searchString=${q(r.s)}">Cardmarket</a></span></div></div>`).join("")}</div>` : `<div class="empty">Nessuna carta con questi filtri.</div>`);
+  if (!all) return;
+  $("#mf1").onchange = e => { mf.prio = e.target.checked; tabManco(); };
+  $("#mf2").onchange = e => { mf.noOrd = e.target.checked; tabManco(); };
+  const cp = $("#cpl"); if (cp) cp.onclick = () => { const txt = `Mi mancano (${b.nome}):\n` + rows.filter(r => r.s.st === 0).map(r => `• ${r.s.n || "Senza nome"}${r.s.set ? ", " + r.s.set : ""}`).join("\n");
+    navigator.clipboard.writeText(txt).then(() => toast("Lista copiata: incollala in chat o in un annuncio"), () => toast("Copia non riuscita")); };
+  $("#tab").querySelectorAll(".wlc").forEach(x => x.onclick = e => { if (e.target.closest("button,a")) return; editPocket(+x.dataset.p, +x.dataset.i); });
+  $("#tab").querySelectorAll(".got").forEach(x => x.onclick = async e => { e.stopPropagation(); const before = S.clone(b), s = b.pages.find(p => p.n === +x.dataset.p).s[+x.dataset.i];
+    s.st = 2; s.arrivo = Date.now(); await saveUndo(b, `${s.n || "Carta"} è nel binder`, before, () => binderView(b.id, "mancolista")); refreshHead(); tabManco(); });
+}
+
+// ---------- Sfoglia: una doppia pagina alla volta, come il binder vero ----------
+let spread = {};
+function tabSfoglia() {
+  const b = cur, n = b.pages.length;
+  // schema dei raccoglitori a zip: p. 1 da sola a destra, poi 2–3, 4–5…; l'ultima pari resta sola a sinistra
+  const spreads = [[null, 1]]; for (let k = 2; k <= n; k += 2) spreads.push([k, k + 1 <= n ? k + 1 : null]);
+  let i = Math.min(spread[b.id] || 0, spreads.length - 1);
+  const pg = num => { if (!num) return `<div class="ghostp">${num === null ? "" : ""}</div>`; const p = b.pages[num - 1];
+    return `<section class="page"><header><b>${esc(p.h || "Pagina " + p.n)}</b><small>p. ${p.n}</small></header><div class="pockets" style="grid-template-columns:repeat(${cols(b.tasche)},1fr)">${p.s.map((s, j) => pocketHtml(s, j, p.n)).join("")}</div></section>`; };
+  const draw = () => { const [l, r] = spreads[i], t = tappaDi(b, r || l);
+    $("#tab").innerHTML = `<div class="snav"><button class="btn sm" id="pv" ${i ? "" : "disabled"}>← Indietro</button><b>${i + 1} / ${spreads.length}</b><button class="btn sm" id="nx" ${i < spreads.length - 1 ? "" : "disabled"}>Avanti →</button></div>
+     ${t ? `<div class="tappa" style="margin-top:6px">${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ""}<h2>${esc(t.title)}</h2></div>` : ""}
+     <div class="spread" style="margin-top:12px">${l ? pg(l) : `<div class="ghostp">Interno copertina</div>`}${r ? pg(r) : `<div class="ghostp">Fine del binder</div>`}</div>`;
+    $("#pv").onclick = () => { i--; spread[b.id] = i; draw(); }; $("#nx").onclick = () => { i++; spread[b.id] = i; draw(); };
+    $("#tab").onclick = e => { const k = e.target.closest(".pocket"); if (k) editPocket(+k.dataset.p, +k.dataset.i); }; };
+  draw();
+  document.onkeydown = e => { if (!location.hash.endsWith("/sfoglia") || $("#dlg").open) return; if (e.key === "ArrowLeft" && i) { i--; spread[b.id] = i; draw(); } if (e.key === "ArrowRight" && i < spreads.length - 1) { i++; spread[b.id] = i; draw(); } };
+}
+
+// ---------- viaggio e condivisione ----------
+function tabViaggio() {
+  const b = cur, url = location.href.split("#")[0] + "#/v/" + b.id, demo = S.mode === "demo";
+  $("#tab").innerHTML = `<div class="card form" style="max-width:720px">
+   <h2 style="font-size:22px">Il viaggio del tuo binder</h2>
+   <p class="muted" style="margin:0">La vetrina racconta il binder tappa per tappa, in sola lettura: copertina, numeri, indice e pagine. Prezzi massimi e priorità restano privati. Stampa il QR e mettilo nella prima tasca: chi sfoglia il binder lo inquadra e lo apre.</p>
+   <label class="switch"><input type="checkbox" id="pub" ${b.pubblico ? "checked" : ""}> ${demo ? "Prepara la vetrina" : "Vetrina pubblica attiva"}</label>
+   ${demo ? `<p class="hintbar" style="margin:0">Nella versione di prova la vetrina si apre solo su questo telefono: mostrala con «Apri la vetrina». Link e QR arriveranno con gli account.</p>` : ""}
+   <label class="f">Sottotitolo della copertina<input id="sub" value="${esc(b.sottotitolo)}" maxlength="140" placeholder="Una frase che racconta il binder"></label>
+   <label class="f">Colore del racconto<input id="tema" type="color" value="${esc(b.tema || "#8d9bff")}" style="height:44px;padding:4px"></label>
+   <div class="share">${demo ? "" : `<input id="url" readonly value="${esc(url)}"><button class="btn sm" id="cp">Copia link</button>`}<a class="btn sm pri" href="#/v/${b.id}" id="open">Apri la vetrina</a></div>
+   ${demo ? "" : `<div id="qr" style="display:flex;gap:14px;align-items:center"></div>`}
+   <div style="display:flex;justify-content:flex-end"><button class="btn pri" id="sv">Salva</button></div></div>`;
+  const qr = () => { if (demo) return; if (!b.pubblico) { $("#qr").innerHTML = `<span class="muted" style="font-size:13px">Attiva la vetrina per avere il QR.</span>`; return; }
+    if (typeof qrcode !== "function") { $("#qr").innerHTML = `<span class="muted" style="font-size:13px">QR non disponibile offline: usa il link.</span>`; return; }
+    const q = qrcode(0, "M"); q.addData(url); q.make();
+    $("#qr").innerHTML = `<div style="width:120px;background:#fff;padding:6px;border-radius:8px;border:1px solid var(--line)">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div><span class="muted" style="font-size:13px">Stampa il QR in formato 63×88 mm e mettilo nella prima tasca.</span>`; };
+  qr();
+  if (!demo) $("#cp").onclick = () => navigator.clipboard.writeText(url).then(() => toast("Link copiato"));
+  $("#sv").onclick = async () => { b.eraPubblico = b.pubblico; b.pubblico = $("#pub").checked; b.sottotitolo = $("#sub").value.trim(); b.tema = $("#tema").value; await save(b, b.pubblico ? (demo ? "Vetrina aggiornata" : "Vetrina pubblicata") : "Salvato"); qr(); };
+}
+
+// ---------- struttura: tappe e titoli delle pagine ----------
+function tabStruttura() {
+  const b = cur; b.tappe = b.tappe || [];
+  const draw = () => { $("#tab").innerHTML = `<div class="card form" style="max-width:760px">
+   <div><h2 style="font-size:22px">Tappe</h2><p class="muted" style="margin:4px 0 0">Una tappa raggruppa pagine consecutive con un titolo e un racconto: è quello che la vetrina mostra come un viaggio. Il capitolo, se c'è, raggruppa più tappe nell'indice.</p></div>
+   <div class="tlist">${b.tappe.map((t, k) => `<div class="card titem" style="box-shadow:none;padding:12px"><div class="form" style="gap:8px">
+     <div class="row"><label class="f">Titolo<input data-k="${k}" data-f="title" value="${esc(t.title)}"></label><label class="f">Capitolo<input data-k="${k}" data-f="cap" value="${esc(t.cap)}"></label>
+     <label class="f">Dalla pagina<input type="number" data-k="${k}" data-f="from" value="${t.from}" min="1" max="${b.pages.length}"></label><label class="f">Alla pagina<input type="number" data-k="${k}" data-f="to" value="${t.to}" min="1" max="${b.pages.length}"></label></div>
+     <label class="f">Racconto<textarea data-k="${k}" data-f="desc">${esc(t.desc)}</textarea></label></div><button class="btn sm danger" data-del="${k}">Elimina</button></div>`).join("") || `<p class="muted">Nessuna tappa: le pagine si vedono in ordine semplice.</p>`}</div>
+   <div><button class="btn sm" id="add">+ Aggiungi tappa</button></div>
+   <hr style="border:0;border-top:1px solid var(--line);width:100%">
+   <div><h2 style="font-size:22px">Pagine</h2><p class="muted" style="margin:4px 0 0">Titolo di ogni pagina e numero di pagine del binder.</p></div>
+   <div class="row" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${b.pages.map((p, k) => `<label class="f">Pagina ${p.n}<input data-pg="${k}" value="${esc(p.h)}" placeholder="Titolo"></label>`).join("")}</div>
+   <div class="row"><label class="f">Nome del binder<input id="bn" value="${esc(b.nome)}"></label><label class="f">Numero di pagine<input id="np" type="number" min="1" max="120" value="${b.pages.length}"></label></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">Esporta (JSON)</button><button class="btn sm danger" id="delb">Elimina binder</button><span class="sp"></span><button class="btn pri" id="sv">Salva</button></div></div>`;
+    $("#add").onclick = () => { collect(); const last = b.tappe[b.tappe.length - 1]; const f = last ? Math.min(b.pages.length, last.to + 1) : 1; b.tappe.push({ id: S.newId(), title: "Nuova tappa", desc: "", cap: last?.cap || "", from: f, to: Math.min(b.pages.length, f + 1) }); draw(); };
+    $("#tab").querySelectorAll("[data-del]").forEach(x => x.onclick = () => { collect(); b.tappe.splice(+x.dataset.del, 1); draw(); });
+    $("#exp").onclick = () => download((b.nome || "binder") + ".json", b);
+    $("#delb").onclick = async () => { if (!(await ask("Eliminare il binder «" + b.nome + "»? Non si può annullare.", "Elimina"))) return; await S.remove(b.id); toast("Binder eliminato"); location.hash = "#/"; };
+    let auto; $("#tab").oninput = e => { if (e.target.id === "np") return; clearTimeout(auto); auto = setTimeout(async () => { collect(); if (check()) return; try { await save(b, "Struttura salvata"); } catch (er) {} }, 800); };
+    $("#sv").onclick = async () => { clearTimeout(auto); if (collect() === "trim") { if (!(await ask("Le ultime pagine contengono carte. Eliminarle?", "Elimina pagine"))) return; b.pages.length = Math.max(1, +$("#np").value); } const err = check(); if (err) return toast(err); await save(b, "Struttura salvata"); binderView(b.id, "impostazioni"); };
+  };
+  const collect = () => {
+    $("#tab").querySelectorAll("[data-f]").forEach(x => { const t = b.tappe[+x.dataset.k]; t[x.dataset.f] = x.type === "number" ? +x.value : x.value.trim(); });
+    $("#tab").querySelectorAll("[data-pg]").forEach(x => b.pages[+x.dataset.pg].h = x.value.trim());
+    b.nome = $("#bn").value.trim() || b.nome;
+    const np = Math.max(1, Math.min(120, +$("#np").value || b.pages.length));
+    while (b.pages.length < np) b.pages.push(emptyPage(b.pages.length + 1, b.tasche));
+    if (np < b.pages.length) { if (b.pages.slice(np).some(p => p.s.some(filled))) return "trim"; b.pages.length = np; }
+  };
+  const check = () => { b.tappe.sort((a, c) => a.from - c.from); for (let k = 0; k < b.tappe.length; k++) { const t = b.tappe[k];
+    if (!(t.from >= 1 && t.to >= t.from && t.to <= b.pages.length)) return `La tappa «${t.title}» ha pagine non valide.`;
+    if (k && t.from <= b.tappe[k - 1].to) return `Le tappe «${b.tappe[k - 1].title}» e «${t.title}» si sovrappongono.`; } return ""; };
+  draw();
+}
+
+// ---------- vetrina «Viaggio» (sola lettura) ----------
+async function viaggio(id) {
+  let b = null; try { b = await S.vetrina(id); } catch (e) {}
+  document.body.classList.add("viaggio");
+  if (!b) { view.innerHTML = `<div class="v-foot" style="padding-top:120px"><h2>Vetrina non disponibile</h2><p>Il binder non esiste o non è pubblico.</p><a href="#/">Vai a Binders</a></div>`; return; }
+  document.body.style.setProperty("--v-acc", b.tema || "#8d9bff");
+  const s = stats(b), tappe = (b.tappe || []).length ? b.tappe : [{ title: b.nome, desc: "", from: 1, to: b.pages.length }];
+  const chap = []; tappe.forEach((t, k) => { const c = t.cap || ""; if (!chap.length || chap[chap.length - 1].c !== c) chap.push({ c, t: [] }); chap[chap.length - 1].t.push(k); });
+  const card = x => filled(x) ? `<button class="v-pk ${x.st === 2 ? "" : "miss"}" style="${showImg(x.img) ? `background-image:url('${esc(x.img)}')` : ""}" data-n="${esc(x.n)}" data-s="${esc(x.set)}" data-note="${esc(x.note)}" data-img="${esc(showImg(x.img))}">${showImg(x.img) ? "" : `<em>${esc(x.n)}<small>${esc(x.set)}</small></em>`}<span>${esc(x.n)}</span></button>` : `<div class="v-pk"></div>`;
+  const mine = !!(await S.get(id).catch(() => null));
+  view.innerHTML = `${mine ? `<a href="#/b/${esc(id)}/viaggio" class="btn sm" style="position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:5;background:rgba(255,255,255,.92);color:#1b1d23">← Torna al binder</a>` : ""}<section class="v-cover"><div class="fr"></div><div><div style="font:600 11px var(--f-body);letter-spacing:.2em;text-transform:uppercase;opacity:.6">Un binder ${esc(b.gioco)}</div><h1>${esc(b.nome)}</h1>${b.sottotitolo ? `<p>${esc(b.sottotitolo)}</p>` : ""}<div class="by">Sfoglia il viaggio ↓</div></div></section>
+   <div class="wrap"><div class="v-facts"><div><b>${b.pages.length}</b><small>pagine</small></div><div><b>${tappe.length}</b><small>tappe</small></div><div><b>${s.tot}</b><small>carte scelte</small></div><div><b>${s.pct}%</b><small>completato</small></div></div>
+   ${tappe.length > 1 ? `<nav class="v-ix"><h2>Indice</h2>${chap.map(c => `${c.c ? `<div style="color:var(--v-acc);font:600 11px var(--f-body);letter-spacing:.16em;text-transform:uppercase;margin-top:16px">${esc(c.c)}</div>` : ""}${c.t.map(k => `<a href="#" data-go="t${k}"><span>${esc(tappe[k].title)}</span><small>p. ${tappe[k].from}${tappe[k].to > tappe[k].from ? "–" + tappe[k].to : ""}</small></a>`).join("")}`).join("")}</nav>` : ""}
+   ${tappe.map((t, k) => `<section class="v-t" id="t${k}">${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ""}<h2>${esc(t.title)}</h2>${t.desc ? `<p class="d">${esc(t.desc)}</p>` : ""}
+    <div class="v-spread">${b.pages.filter(p => p.n >= t.from && p.n <= t.to).map(p => `<div class="v-page"><h3>${esc(p.h || "Pagina " + p.n)}</h3><div class="pockets" style="grid-template-columns:repeat(${cols(b.tasche)},1fr)">${p.s.map(card).join("")}</div></div>`).join("")}</div></section>`).join("")}
+   <div class="v-foot">Le carte sbiadite non sono ancora nel binder.<br><br>Vetrina creata da un utente di Binders. Immagini delle carte © dei rispettivi titolari${F.tcgdex ? ", catalogo TCGdex" : ""}. Binders non è affiliato con i titolari dei giochi.${F.contatto ? " " + segnala("Segnala un contenuto", "Segnalazione vetrina " + id) : ""}<br><br><span style="font-size:11.5px;opacity:.75">${esc(DISCLAIMER)}</span><br><br>Fatto con <a href="#/">Binders</a> · progetta e racconta i tuoi binder</div></div>`;
+  view.onclick = e => {
+    const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); document.getElementById(g.dataset.go).scrollIntoView({ behavior: "smooth" }); return; }
+    const k = e.target.closest(".v-pk[data-n]"); if (!k) return;
+    const lb = document.createElement("div"); lb.className = "v-lb";
+    lb.innerHTML = `<div>${k.dataset.img ? `<img src="${k.dataset.img}" alt="">` : ""}<h3 style="margin-top:12px">${k.dataset.n}</h3><p style="opacity:.7;margin:4px 0">${k.dataset.s}</p>${k.dataset.note ? `<p>${k.dataset.note}</p>` : ""}<p style="opacity:.5;font-size:12px">Tocca per chiudere</p></div>`;
+    lb.onclick = () => lb.remove(); document.body.appendChild(lb);
+  };
+}
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

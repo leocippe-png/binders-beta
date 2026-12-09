@@ -1,0 +1,19 @@
+// Binders · pagina «Info e privacy» della demo (testo del consulente legale, 9 dicembre 2026, da far rivedere a un avvocato)
+window.BINDERS_INFO = function (contatto) {
+  var c = contatto ? '<a href="mailto:' + contatto + '">' + contatto + '</a>' : "<i>indirizzo in arrivo</i>";
+  return '' +
+  '<h1>Info e privacy</h1><p class="muted">Aggiornata il 9 dicembre 2026</p>' +
+  '<h2>Che cos\'è</h2><p>Binders è una web app per progettare, completare e raccontare binder di carte collezionabili. Questa è una <b>demo</b>, una versione di prova gratuita condivisa con pochi amici: può avere errori, cambiare o chiudere senza preavviso.</p>' +
+  '<h2>Dove stanno i tuoi dati</h2><p>Non ci sono account e non ci sono server di Binders. Binder, note, prezzi massimi e foto caricate restano nella memoria del tuo browser (localStorage), su questo dispositivo. Non li riceviamo. Anche la vetrina si apre solo qui.</p>' +
+  '<ul><li><b>Esporta (JSON)</b> scarica una copia sul tuo dispositivo, senza inviarla a nessuno.</li><li><b>Per cancellare</b>, usa «Elimina binder» nella scheda Struttura, oppure cancella i dati del sito dalle impostazioni del browser.</li><li>Se cancelli i dati del browser o usi la navigazione privata, i binder si perdono.</li></ul>' +
+  '<h2>Servizi esterni</h2><p>Caratteri e librerie sono ospitati nel sito stesso. Il tuo browser si collega solo a questi servizi, che ricevono l\'indirizzo IP e dati tecnici (browser, pagina di provenienza):</p>' +
+  '<ul><li><b>GitHub Pages</b> (GitHub, Inc., USA) ospita il sito. GitHub registra l\'IP dei visitatori per sicurezza.</li><li><b>TCGdex</b>, solo nei binder Pokémon, quando cerchi una carta o vedi un\'immagine del catalogo.</li><li>Se incolli il link di un\'immagine, il browser la scarica dal sito che la ospita.</li></ul>' +
+  '<p>Alcuni servizi possono trattare i dati fuori dall\'UE, anche negli USA. Le loro regole: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub</a>, <a href="https://www.tcgdex.net/terms-and-conditions" target="_blank" rel="noopener">TCGdex</a>.</p>' +
+  '<p>I link della mancolista aprono Cardmarket, eBay e Vinted, dove valgono le loro regole. <b>Non sono link di affiliazione</b>: Binders non riceve commissioni.</p>' +
+  '<h2>Cookie</h2><p>Binders non usa cookie di profilazione, statistiche o pubblicità. Usa solo la memoria del browser per salvare i binder e la cache per l\'uso offline: sono strumenti tecnici, quindi non c\'è un banner.</p>' +
+  '<h2>Chi è responsabile</h2><p>Il titolare è Leo, persona fisica in Italia. Contatto: ' + c + '. Scrivi per domande, segnalazioni o per esercitare i tuoi diritti (accesso, cancellazione, opposizione). Puoi anche rivolgerti al <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">Garante privacy</a>.</p>' +
+  '<h2>Marchi e immagini</h2><p>Binders è un progetto indipendente. Non è prodotto, sponsorizzato, approvato né affiliato con The Pokémon Company, Nintendo, Creatures Inc., GAME FREAK, Wizards of the Coast, Bandai, Ravensburger, Disney o altri titolari dei giochi citati. Pokémon e i nomi dei personaggi sono marchi di Nintendo; gli altri marchi appartengono ai rispettivi titolari e sono citati solo per indicare con quali giochi l\'app è compatibile. Le immagini delle carte restano dei rispettivi titolari.</p>' +
+  '<p>Catalogo e immagini: TCGdex (tcgdex.net), progetto open source non ufficiale. Le immagini sono caricate direttamente da TCGdex: Binders non le copia né le ospita. Le illustrazioni appartengono ai rispettivi titolari dei diritti.</p>' +
+  '<p>Caratteri: Bricolage Grotesque, Inter, JetBrains Mono e Newsreader, con licenza SIL Open Font License. QR: libreria qrcode-generator, licenza MIT.</p>' +
+  '<h2>Età</h2><p>La demo è pensata per chi ha almeno 14 anni. Sotto i 14, usala insieme a un genitore.</p>';
+};
