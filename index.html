@@ -105,8 +105,8 @@ dialog::backdrop{background:rgba(29,36,51,.45)}
 .seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;border-radius:99px;padding:6px 12px;cursor:pointer;color:var(--muted)}
 .seg button.on{background:var(--ink);color:#fff}
 .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;max-height:260px;overflow:auto}
-.results{align-items:start}.results .cap{display:block;font-size:10.5px;color:var(--muted);text-align:center;margin-top:-4px}
-.results button{border:1px solid var(--line);border-radius:6px;padding:0;background:#fff;cursor:pointer;aspect-ratio:63/88;overflow:hidden}
+.results{align-items:start}.results figure.res{margin:0;display:grid;gap:3px;min-width:0}.results .cap{display:block;font-size:10.5px;color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results button{border:1px solid var(--line);border-radius:6px;padding:0;background:#fff;cursor:pointer;aspect-ratio:63/88;overflow:hidden;width:100%;display:block}
 .results img{width:100%;height:100%;object-fit:cover;display:block}
 .prev{display:flex;gap:12px;align-items:flex-start}
 .prev .ph{width:84px;aspect-ratio:63/88;border-radius:6px;background:#eee center/cover;flex:none;border:1px solid var(--line)}
@@ -438,7 +438,7 @@ function editPocket(pn, i) {
       try { const key = l + "|" + q.toLowerCase(); let r = tcgCache.get(key);
         if (!r) { r = await fetch(`https://api.tcgdex.net/v2/${l}/cards?name=${encodeURIComponent(q)}`).then(r => r.json()); tcgCache.set(key, r); }
         const a = (Array.isArray(r) ? r : []).filter(c => c.image).slice(0, 60);
-        $("#res").innerHTML = a.length ? a.map(c => `<button data-id="${esc(c.id)}" data-l="${l}" title="${esc(c.name)} · ${esc(c.id)}"><img loading="lazy" src="${esc(c.image)}/low.webp" alt="${esc(c.name)}"></button><small class="cap">${esc(c.localId)} · ${esc(String(c.id).split("-")[0])}</small>`).join("") : `<span class="muted">Nessuna carta trovata in questa lingua. Prova con EN o scrivi nome e set qui sotto.</span>`;
+        $("#res").innerHTML = a.length ? a.map(c => `<figure class="res"><button data-id="${esc(c.id)}" data-l="${l}" title="${esc(c.name)} · ${esc(c.id)}"><img loading="lazy" src="${esc(c.image)}/low.webp" alt="${esc(c.name)}"></button><small class="cap">${esc(c.localId)} · ${esc(String(c.id).slice(0, Math.max(0, String(c.id).lastIndexOf("-"))) || c.id)}</small></figure>`).join("") : `<span class="muted">Nessuna carta trovata in questa lingua. Prova con EN o scrivi nome e set qui sotto.</span>`;
       } catch (er) { $("#res").innerHTML = `<span class="muted">Catalogo non raggiungibile.</span>`; } };
     $("#qb").onclick = e => { e.preventDefault(); go(); };
     $("#q").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
