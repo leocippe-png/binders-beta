@@ -34,5 +34,20 @@ service cloud.firestore {
         && request.resource.data.quando == request.time;
       allow read, update, delete: if false;
     }
+
+    // contatti e segnalazioni dall'app: chiunque può scrivere un messaggio, solo l'amministratore li legge dalla console
+    match /contatti/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['tipo', 'testo', 'email', 'rif', 'pagina', 'uid', 'quando'])
+        && request.resource.data.tipo in ['domanda', 'problema', 'contenuto', 'privacy']
+        && request.resource.data.testo is string
+        && request.resource.data.testo.size() >= 10 && request.resource.data.testo.size() <= 2000
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && (request.resource.data.email == '' || request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))
+        && request.resource.data.rif is string && request.resource.data.rif.size() <= 80
+        && request.resource.data.pagina is string && request.resource.data.pagina.size() <= 200
+        && request.resource.data.uid == (request.auth == null ? '' : request.auth.uid)
+        && request.resource.data.quando == request.time;
+      allow read, update, delete: if false;
+    }
   }
 }

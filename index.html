@@ -241,7 +241,10 @@ const isTcg = u => typeof u === "string" && u.includes(TCG_HOST);
 const showImg = u => u && (F.tcgdex || !isTcg(u)) ? u : "";
 const ATTRIB = "Catalogo e immagini: TCGdex (tcgdex.net), progetto open source non ufficiale. Le immagini sono caricate direttamente da TCGdex: Binders non le copia né le ospita. Le illustrazioni appartengono ai rispettivi titolari dei diritti.";
 const DISCLAIMER = "Binders è un progetto indipendente. Non è prodotto, sponsorizzato, approvato né affiliato con The Pokémon Company, Nintendo, Creatures Inc., GAME FREAK, Wizards of the Coast, Bandai, Ravensburger, Disney o altri titolari dei giochi citati. Pokémon e i nomi dei personaggi sono marchi di Nintendo; gli altri marchi appartengono ai rispettivi titolari e sono citati solo per indicare con quali giochi l'app è compatibile. Le immagini delle carte restano dei rispettivi titolari.";
-const segnala = (testo, oggetto) => F.contatto ? `<a href="mailto:${esc(F.contatto)}?subject=${encodeURIComponent(oggetto)}">${testo}</a> (${esc(F.contatto)})` : "";
+const canale = () => F.contatto || (S.cloudDisponibile ? "#/contatti" : "");
+const haContatti = () => S.cloudDisponibile || !!F.contatto;
+const segnala = (testo, oggetto, tipo = "contenuto", rif = "") => S.cloudDisponibile ? `<a href="#/contatti/${tipo}${rif ? "/" + encodeURIComponent(rif) : ""}">${testo}</a>`
+  : F.contatto ? `<a href="mailto:${esc(F.contatto)}?subject=${encodeURIComponent(oggetto)}">${testo}</a> (${esc(F.contatto)})` : "";
 const eur = n => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(n);
 
 function ask(msg, ok = "Conferma") { return new Promise(res => { const d = $("#dlg"); $("#dlg-body").innerHTML = `<p style="margin:0;font-size:16px">${esc(msg)}</p><div class="acts"><button class="btn" id="an">Annulla</button><button class="btn pri" id="ay">${esc(ok)}</button></div>`;
@@ -277,7 +280,7 @@ async function save(b, msg) {
 }
 
 // ---------- router ----------
-function legalFooter() { $("#legal").innerHTML = `<p><a href="#/info"><b>Info e privacy</b></a> · <a href="#/termini"><b>Termini d'uso</b></a> · <a href="scopri.html"><b>Cos'è Binders</b></a> · ${esc(DISCLAIMER)}${F.contatto ? " Segnalazioni: " + segnala(esc(F.contatto), "Segnalazione Binders") : ""}</p>`; }
+function legalFooter() { $("#legal").innerHTML = `<p><a href="#/info"><b>Info e privacy</b></a> · <a href="#/termini"><b>Termini d'uso</b></a> · <a href="scopri.html"><b>Cos'è Binders</b></a> · ${esc(DISCLAIMER)}${haContatti() ? " · " + segnala("<b>Contatti e segnalazioni</b>", "Segnalazione Binders", "domanda") : ""}</p>`; }
 legalFooter();
 // tutto il sito resta fuori dai motori di ricerca (meta robots nell'intestazione), vetrine comprese
 async function route() {
@@ -289,8 +292,9 @@ async function route() {
   if (p[0] === "accedi") return S.cloudDisponibile && !user ? authView() : (location.hash = "#/");
   if (p[0] === "nuovo") return nuovo();
   if (p[0] === "account") return user ? accountView() : (location.hash = "#/accedi");
-  if (p[0] === "termini") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_TERMINI(F.contatto)}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
-  if (p[0] === "info") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_INFO(F.contatto)}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
+  if (p[0] === "termini") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_TERMINI(canale())}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
+  if (p[0] === "contatti") return contattiView(p[1], p[2] ? decodeURIComponent(p[2]) : "");
+  if (p[0] === "info") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_INFO(canale())}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
   if (p[0] === "b") return binderView(p[1], p[2] || "pagine");
   return home();
 }
@@ -340,6 +344,31 @@ function erroreAuth(er) {
     "auth/invalid-email": "L'indirizzo email non è valido.", "auth/email-already-in-use": "C'è già un account con questa email: scegli «Accedi».",
     "auth/weak-password": "La password deve avere almeno 6 caratteri.", "auth/too-many-requests": "Troppi tentativi: riprova tra qualche minuto.",
     "auth/network-request-failed": "Connessione assente: riprova quando sei online." })[c] || "Qualcosa non ha funzionato: riprova.";
+}
+
+// ---------- contatti e segnalazioni ----------
+const TIPI_CONTATTO = { domanda: "Domanda o suggerimento", problema: "Qualcosa non funziona", contenuto: "Segnalare una vetrina o un contenuto", privacy: "Privacy e dati personali" };
+function contattiView(tipo, rif) {
+  if (!S.cloudDisponibile) { view.innerHTML = `<article class="card info" style="max-width:640px;margin:0 auto"><h1>Contatti</h1><p>${F.contatto ? `Scrivi a <a href="mailto:${esc(F.contatto)}">${esc(F.contatto)}</a>.` : "Il modulo contatti non è disponibile in questa versione."}</p><p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
+  if (!TIPI_CONTATTO[tipo]) tipo = "domanda";
+  const u = S.user && S.user();
+  view.innerHTML = `<div class="card form" style="max-width:640px;margin:0 auto"><h1 style="margin-top:0">Contatti e segnalazioni</h1>
+   <p class="muted" style="margin-top:0">Scrivici per domande, problemi o per segnalare un contenuto che viola la legge o i tuoi diritti. Leggiamo ogni messaggio.</p>
+   <form id="cf" class="form">
+    <label class="f">Di cosa si tratta<select name="tipo">${Object.entries(TIPI_CONTATTO).map(([k, v]) => `<option value="${k}"${k === tipo ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+    ${rif ? `<p class="muted" style="margin:0;font-size:13px">Riferimento: vetrina <code>${esc(rif)}</code></p>` : ""}
+    <label class="f">Messaggio<textarea name="testo" rows="6" minlength="10" maxlength="2000" required placeholder="Scrivi qui. Per una segnalazione indica che cosa non va e perché."></textarea></label>
+    <label class="f">Email per la risposta <span class="muted">(facoltativa)</span><input type="email" name="email" maxlength="254" autocomplete="email" value="${u && u.email ? esc(u.email) : ""}"></label>
+    <p class="muted" style="margin:0;font-size:13px">Usiamo l'email solo per risponderti. Vedi l'<a href="#/info">informativa privacy</a>.</p>
+    <button class="btn pri" type="submit" id="cb">Invia</button>
+    <p class="muted" id="cerr" style="margin:0;font-size:13px" aria-live="polite"></p>
+   </form></div>`;
+  $("#cf").onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target), testo = String(f.get("testo") || "").trim();
+    if (testo.length < 10) return $("#cerr").textContent = "Scrivi almeno 10 caratteri.";
+    $("#cb").disabled = true; $("#cerr").textContent = "Invio in corso…";
+    try { await S.contatta({ tipo: f.get("tipo"), testo, email: f.get("email"), rif, pagina: rif ? "vetrina" : "app" });
+      view.innerHTML = `<article class="card info" style="max-width:640px;margin:0 auto"><h1>Messaggio inviato</h1><p>Grazie! L'abbiamo ricevuto${f.get("email") ? " e ti risponderemo all'indirizzo che hai indicato" : ""}.</p><p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; }
+    catch (er) { $("#cb").disabled = false; $("#cerr").textContent = (er && er.code === "permission-denied") ? "Controlla il messaggio e l'email, poi riprova." : "Invio non riuscito: controlla la connessione e riprova."; } };
 }
 
 // ---------- il mio account ----------
@@ -668,7 +697,7 @@ async function viaggio(id) {
    ${tappe.length > 1 ? `<nav class="v-ix"><h2>Indice</h2>${chap.map(c => `${c.c ? `<div style="color:var(--v-acc);font:600 11px var(--f-body);letter-spacing:.16em;text-transform:uppercase;margin-top:16px">${esc(c.c)}</div>` : ""}${c.t.map(k => `<a href="#" data-go="t${k}"><span>${esc(tappe[k].title)}</span><small>p. ${tappe[k].from}${tappe[k].to > tappe[k].from ? "–" + tappe[k].to : ""}</small></a>`).join("")}`).join("")}</nav>` : ""}
    ${tappe.map((t, k) => `<section class="v-t" id="t${k}">${t.cap ? `<div class="cap">${esc(t.cap)}</div>` : ""}<h2>${esc(t.title)}</h2>${t.desc ? `<p class="d">${esc(t.desc)}</p>` : ""}
     <div class="v-spread">${b.pages.filter(p => p.n >= t.from && p.n <= t.to).map(p => `<div class="v-page"><h3>${esc(p.h || "Pagina " + p.n)}</h3><div class="pockets" style="grid-template-columns:repeat(${cols(b.tasche)},1fr)">${p.s.map(card).join("")}</div></div>`).join("")}</div></section>`).join("")}
-   <div class="v-foot">Le carte sbiadite non sono ancora nel binder.<br><br>Vetrina creata da un utente di Binders. Immagini delle carte © dei rispettivi titolari${F.tcgdex ? ", catalogo TCGdex" : ""}. Binders non è affiliato con i titolari dei giochi.${F.contatto ? " " + segnala("Segnala un contenuto", "Segnalazione vetrina " + id) : ""}<br><br><span style="font-size:11.5px;opacity:.75">${esc(DISCLAIMER)}</span><br><br>Fatto con <a href="#/">Binders</a> · progetta e racconta i tuoi binder</div></div>`;
+   <div class="v-foot">Le carte sbiadite non sono ancora nel binder.<br><br>Vetrina creata da un utente di Binders. Immagini delle carte © dei rispettivi titolari${F.tcgdex ? ", catalogo TCGdex" : ""}. Binders non è affiliato con i titolari dei giochi.${haContatti() ? " " + segnala("Segnala un contenuto", "Segnalazione vetrina " + id, "contenuto", id) : ""}<br><br><span style="font-size:11.5px;opacity:.75">${esc(DISCLAIMER)}</span><br><br>Fatto con <a href="#/">Binders</a> · progetta e racconta i tuoi binder</div></div>`;
   view.onclick = e => {
     const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); document.getElementById(g.dataset.go).scrollIntoView({ behavior: "smooth" }); return; }
     const k = e.target.closest(".v-pk[data-n]"); if (!k) return;

@@ -7,6 +7,7 @@
 //  vetrine/{binderId}               copia pubblica in sola lettura, se il proprietario la pubblica
 //  config/flags                     interruttori dell'app (solo lettura)
 //  attesa/{email}                   lista d'attesa (solo creazione)
+//  contatti/{auto}                   contatti e segnalazioni (solo creazione)
 (function () {
   "use strict";
   var cfg = window.FIREBASE_CONFIG;
@@ -129,6 +130,17 @@
       if (!fs) return Promise.reject(new Error("chiusa"));
       var e = String(email || "").trim().toLowerCase();
       return fs.collection("attesa").doc(e).set(Object.assign({ email: e, quando: firebase.firestore.FieldValue.serverTimestamp() }, dati || {}));
+    },
+    // contatti e segnalazioni: un documento nuovo per messaggio, solo creazione
+    contatta: function (d) {
+      if (!fs) return Promise.reject(new Error("chiusa"));
+      var u = firebase.auth().currentUser;
+      return fs.collection("contatti").add({
+        tipo: d.tipo, testo: String(d.testo || "").trim().slice(0, 2000),
+        email: String(d.email || "").trim().toLowerCase().slice(0, 254),
+        rif: String(d.rif || "").slice(0, 80), pagina: String(d.pagina || "").slice(0, 200),
+        uid: u ? u.uid : "", quando: firebase.firestore.FieldValue.serverTimestamp()
+      });
     }
   };
   api.newId = uid;
