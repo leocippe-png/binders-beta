@@ -60,7 +60,15 @@
           visti[chiave] = v; carte.push(v);
         });
       });
-      dati = { carte: carte, totale: carte.length };
+      var elencoSet = {};
+      Object.keys(setInfo).forEach(function (k) {
+        var l = k.slice(0, 2), id = k.slice(3), si = setInfo[k], e = elencoSet[id];
+        if (!e) elencoSet[id] = { id: id, nome: si.nome, nomeEn: l === "en" ? si.nome : "", tot: si.tot, l: l, ord: ordine[id] == null ? -1 : ordine[id] };
+        else { if (l === "it") { e.nome = si.nome; e.l = "it"; } else e.nomeEn = si.nome; if (!e.tot) e.tot = si.tot; }
+      });
+      var sets = Object.keys(elencoSet).map(function (id) { var e = elencoSet[id]; e.n = norm(e.nome) + " " + norm(e.nomeEn) + " " + norm(id); return e; });
+      sets.sort(function (a, b) { return b.ord - a.ord; });
+      dati = { carte: carte, totale: carte.length, sets: sets, perId: visti };
       return dati;
     })();
     try { return await caricamento; } catch (e) { caricamento = null; throw e; }
@@ -126,5 +134,15 @@
     return res;
   }
 
-  window.Catalogo = { carica: carica, cerca: cerca, pronto: function () { return !!dati; } };
+  // set per nome o codice: «151», «spada scudo», «sv03.5»; i più recenti per primi
+  function cercaSet(q) {
+    if (!dati) return [];
+    var t = parole(q).map(norm);
+    if (!t.length) return dati.sets.slice();
+    return dati.sets.filter(function (s) { return t.every(function (w) { return s.n.indexOf(w) >= 0; }); });
+  }
+  window.Catalogo = { carica: carica, cerca: cerca, cercaSet: cercaSet, norm: norm,
+    perId: function (id) { return dati ? dati.perId[id] || null : null; },
+    set: function (id) { if (!dati) return null; for (var i = 0; i < dati.sets.length; i++) if (dati.sets[i].id === id) return dati.sets[i]; return null; },
+    pronto: function () { return !!dati; } };
 })();

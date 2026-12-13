@@ -225,6 +225,7 @@ if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) {
 <script src="store.js"></script>
 <script src="templates.js"></script>
 <script src="catalog.js"></script>
+<script src="importa.js"></script>
 <script src="qrcode.js"></script>
 <script src="info.js"></script>
 <script>
@@ -291,6 +292,7 @@ async function route() {
   if (p[0] === "v") return viaggio(p[1]);
   if (p[0] === "accedi") return S.cloudDisponibile && !user ? authView() : (location.hash = "#/");
   if (p[0] === "nuovo") return nuovo();
+  if (p[0] === "importa") return importView(p[1] || "");
   if (p[0] === "account") return user ? accountView() : (location.hash = "#/accedi");
   if (p[0] === "termini") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_TERMINI(canale())}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
   if (p[0] === "contatti") return contattiView(p[1], p[2] ? decodeURIComponent(p[2]) : "");
@@ -418,7 +420,7 @@ async function home() {
     return;
   }
   view.innerHTML = `${bannerDemo()}${avvisoLocali}
-  <div class="bhead"><div><h1>I tuoi binder</h1><p class="muted" style="margin:4px 0 0">${list.length ? list.length + (list.length === 1 ? " binder" : " binder") : "Comincia dal primo: ci vogliono due minuti."}</p></div><span class="sp"></span><label class="btn sm" style="cursor:pointer">Importa binder<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn sm" id="expall">Esporta tutti</button><a class="btn acc" href="#/nuovo">+ Nuovo binder</a></div>
+  <div class="bhead"><div><h1>I tuoi binder</h1><p class="muted" style="margin:4px 0 0">${list.length ? list.length + (list.length === 1 ? " binder" : " binder") : "Comincia dal primo: ci vogliono due minuti."}</p></div><span class="sp"></span><label class="btn sm" style="cursor:pointer">Importa binder<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn sm" id="expall">Esporta tutti</button><a class="btn sm" href="#/importa">Importa carte</a><a class="btn acc" href="#/nuovo">+ Nuovo binder</a></div>
   <div class="grid-b">${list.map(b => { const s = stats(b); const imgs = [];
     b.pages.forEach(p => p.s.forEach(x => { if (showImg(x.img) && imgs.length < 9) imgs.push(x.img); }));
     return `<a class="card bcard" href="#/b/${b.id}"><div class="cover">${Array.from({ length: 9 }, (_, i) => `<span class="${imgs[i] ? "has" : ""}" style="${imgs[i] ? `background-image:url('${esc(imgs[i])}')` : ""}"></span>`).join("")}</div>
@@ -440,6 +442,7 @@ async function importa(file) {
 function nuovo() {
   const T = window.BINDERS_TEMPLATES || [];
   view.innerHTML = `<div class="card" style="max-width:720px;margin:0 auto"><h1 style="font-size:28px">Nuovo binder</h1><p class="muted" style="margin:4px 0 16px">Dagli un nome e scegli come partire. Potrai cambiare tutto dopo.</p>
+  <a class="card" href="#/importa" style="display:block;text-decoration:none;color:inherit;box-shadow:none;border:1px dashed var(--line);margin-bottom:16px;padding:12px 14px"><b>Hai già in mente un set, un illustratore o un Pokémon?</b><br><span class="muted" style="font-size:13px">Importa tutte le carte in blocco: master set, set base, tutte le carte di un artista o di un Pokémon, oppure una lista incollata. →</span></a>
   <form class="form" id="nf">
    <label class="f">Nome<input name="nome" required placeholder="Es. Il mio viaggio, Illustratori preferiti…" maxlength="60"></label>
    <div class="row"><label class="f">Gioco<select name="gioco">${GIOCHI.map(g => `<option>${g}</option>`).join("")}</select></label>
@@ -455,6 +458,164 @@ function nuovo() {
   $("#nf").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     let b = newBinder(f); const t = T.find(x => x.id === f.tpl); if (t) b = t.applica(b, S.clone);
     await save(b, "Binder creato"); location.hash = "#/b/" + b.id; };
+}
+
+// ---------- importazione in blocco ----------
+const FONTI = [
+  ["set", "Un set", "Base, master set con Reverse e 1ª edizione, oppure solo le carte speciali."],
+  ["artista", "Un illustratore", "Tutte le carte disegnate da un artista, dalla più vecchia alla più nuova."],
+  ["pokemon", "Uno o più Pokémon", "Tutte le carte di un Pokémon. Scrivine più di uno per una linea evolutiva."],
+  ["lista", "Una lista incollata", "Da Excel, Cardmarket o dalle note: una carta per riga."]];
+function varianti(carte) {
+  const rev = carte.filter(c => c.variante === "Reverse").length, pe = carte.filter(c => c.variante === "1ª edizione").length;
+  const v = [rev ? `${rev} Reverse` : "", pe ? `${pe} 1ª edizione` : ""].filter(Boolean);
+  return v.length ? ", più " + v.join(" e ") + "." : ": nessuna variante Reverse o 1ª edizione nel catalogo.";
+}
+async function importView(bid) {
+  const dest = bid ? await S.get(bid) : null;
+  if (bid && !dest) { view.innerHTML = `<div class="empty">Binder non trovato. <a href="#/">Torna ai tuoi binder</a></div>`; return; }
+  const I = window.BindersImport;
+  view.innerHTML = `<div class="card" style="max-width:820px;margin:0 auto">
+   ${dest ? `<a href="#/b/${dest.id}" class="muted" style="font-size:13px;text-decoration:none">← ${esc(dest.nome)}</a>` : `<a href="#/" class="muted" style="font-size:13px;text-decoration:none">← I tuoi binder</a>`}
+   <h1 style="font-size:28px;margin-top:6px">Importa carte in blocco</h1>
+   <p class="muted" style="margin:4px 0 16px">Prepara in un colpo tutte le tasche ${dest ? `di «${esc(dest.nome)}»` : "di un nuovo binder"}. Le carte entrano come «Da trovare»; poi segni quelle che hai, anche in serie con la «Modalità spunta».</p>
+   <div class="form">
+    <div class="choice" id="ifonte">${FONTI.map(([k, t, d], i) => `<label><b><input type="radio" name="fonte" value="${k}"${i ? "" : " checked"}>${t}</b><span class="muted" style="font-size:13px">${d}</span></label>`).join("")}</div>
+    <div id="ipar" class="form"></div>
+    <p class="muted" id="iinfo" style="margin:0;font-size:13px" aria-live="polite"></p>
+    <div><button class="btn pri" id="igo" type="button">Prepara l'anteprima</button></div>
+   </div>
+   <div id="iprev"></div></div>`;
+  let fonte = "set", risultato = null, setScelto = null;
+  const info = t => $("#iinfo").textContent = t;
+  const pronto = () => window.Catalogo && Catalogo.pronto();
+  info("Carico il catalogo (solo la prima volta, qualche secondo)…");
+  Catalogo.carica().then(() => { info(""); if (fonte === "set") disegnaSet(); }).catch(() => info("Catalogo non raggiungibile: riprova quando sei online. La lista incollata funziona anche senza."));
+  function disegnaSet() {
+    const v = ($("#iset") || {}).value || "", l = pronto() ? Catalogo.cercaSet(v).slice(0, 60) : [];
+    if (!$("#isetsel")) return;
+    $("#isetsel").innerHTML = l.map(x => `<option value="${esc(x.id)}"${setScelto === x.id ? " selected" : ""}>${esc(x.nome)}${x.nomeEn && x.nomeEn !== x.nome ? " · " + esc(x.nomeEn) : ""} (${esc(x.id)}${x.tot ? ", " + x.tot + " carte" : ""})</option>`).join("") || `<option disabled>${pronto() ? "Nessun set con queste parole" : "Catalogo in caricamento…"}</option>`;
+    if (!setScelto && l[0]) { setScelto = l[0].id; $("#isetsel").value = setScelto; }
+  }
+  function param() {
+    risultato = null; $("#iprev").innerHTML = "";
+    $("#ipar").innerHTML = fonte === "set" ? `
+      <label class="f">Cerca il set<input id="iset" placeholder="Es. 151, Evoluzioni Prismatiche, Neo Genesis, sv03.5" autocomplete="off"></label>
+      <select id="isetsel" size="6" aria-label="Set" style="width:100%"></select>
+      <div class="choice">
+       <label><b><input type="radio" name="stipo" value="base" checked>Set base</b><span class="muted" style="font-size:13px">Le carte con la numerazione ufficiale (es. 1-165).</span></label>
+       <label><b><input type="radio" name="stipo" value="master">Master set</b><span class="muted" style="font-size:13px">Tutte le carte, comprese le segrete, più una tasca per ogni Reverse e 1ª edizione.</span></label>
+       <label><b><input type="radio" name="stipo" value="speciali">Solo le speciali</b><span class="muted" style="font-size:13px">Illustration rare, full art, ultra e secret rare: le carte da caccia.</span></label></div>
+      <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ifondo"> Master set: varianti in fondo al binder, invece che accanto alla carta</label>`
+    : fonte === "artista" ? `<label class="f">Illustratore<input id="iart" list="iartl" placeholder="Es. Mitsuhiro Arita, Yuka Morii, Atsuko Nishida" autocomplete="off"></label><datalist id="iartl"></datalist>`
+    : fonte === "pokemon" ? `<label class="f">Pokémon <small>Separali con la virgola: «Totodile, Croconaw, Feraligatr».</small><input id="ipok" placeholder="Es. Feraligatr oppure Pichu, Pikachu, Raichu" autocomplete="off"></label>
+      <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ipag" checked> Ogni Pokémon comincia su una pagina nuova, con il suo nome come titolo</label>`
+    : `<label class="f">Lista <small>Una carta per riga: nome, e se vuoi numero o set. «2x» e simili vengono ignorati.</small><textarea id="ilis" rows="8" placeholder="Lapras 16/102&#10;Feraligatr Expedition&#10;2x Pikachu 58&#10;Ho-Oh Neo Revelation"></textarea></label>
+      <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="inocat"> Non cercare nel catalogo (per giochi diversi da Pokémon): ogni riga diventa una tasca con quel nome</label>`;
+    if (fonte === "set") { disegnaSet(); $("#iset").oninput = () => { setScelto = null; disegnaSet(); }; $("#isetsel").onchange = e => setScelto = e.target.value; }
+    if (fonte === "artista") I.illustratori().then(l => { if ($("#iartl")) $("#iartl").innerHTML = l.map(n => `<option value="${esc(n)}">`).join(""); }).catch(() => {});
+  }
+  $("#ifonte").onchange = e => { if (e.target.name === "fonte") { fonte = e.target.value; info(""); param(); } };
+  param();
+  $("#igo").onclick = async () => {
+    $("#igo").disabled = true; $("#iprev").innerHTML = "";
+    try {
+      if (fonte !== "lista" && !pronto()) { info("Il catalogo non è ancora pronto: aspetta qualche secondo e riprova."); return; }
+      if (fonte === "set") {
+        if (!setScelto) return info("Scegli un set dall'elenco.");
+        const tipo = document.querySelector("input[name=stipo]:checked").value; info("Preparo il set…");
+        const r = await I.set(setScelto, tipo, { variantiInFondo: $("#ifondo").checked });
+        const nomeT = { base: "", master: " · Master set", speciali: " · Le speciali" }[tipo];
+        risultato = { gruppi: [{ titolo: "", carte: r.carte }], nome: (Catalogo.cercaSet(setScelto).find(x => x.id === setScelto) || { nome: r.titolo }).nome + nomeT, pagTitoli: "numeri",
+          nota: tipo === "base" ? `${r.carte.length} carte con la numerazione ufficiale.` : tipo === "master" ? `${r.totale} carte del set` + varianti(r.carte) : `${r.carte.length} carte speciali su ${r.totale}.` };
+      } else if (fonte === "artista") {
+        const n = $("#iart").value.trim(); if (!n) return info("Scrivi o scegli il nome dell'illustratore.");
+        info("Cerco le carte di " + n + "…"); const r = await I.artista(n);
+        if (!r.carte.length) return info("Nessuna carta trovata per «" + n + "». Scegli il nome dall'elenco che compare mentre scrivi: deve essere scritto come su TCGdex.");
+        risultato = { gruppi: [{ titolo: "", carte: r.carte }], nome: n, nota: `${r.carte.length} carte disegnate da ${n}, dalla più vecchia alla più nuova.` };
+      } else if (fonte === "pokemon") {
+        const nomi = $("#ipok").value.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean); if (!nomi.length) return info("Scrivi almeno un Pokémon.");
+        info("Cerco le carte…"); const r = await I.pokemon(nomi);
+        if (!r.gruppi.length) return info("Non ho trovato " + nomi.join(", ") + " nel catalogo. Controlla come è scritto.");
+        risultato = { gruppi: r.gruppi, nome: r.gruppi.map(g => g.titolo).join(", "), pagNuova: $("#ipag").checked, pagTitoli: "gruppi",
+          nota: r.gruppi.map(g => `${g.titolo}: ${g.carte.length}`).join(" · ") + (r.nonTrovati.length ? ` · non trovati: ${r.nonTrovati.join(", ")}` : "") };
+      } else {
+        const r = I.lista($("#ilis").value, { senzaCatalogo: $("#inocat").checked || !pronto() });
+        if (!r.carte.length) return info("Incolla almeno una riga.");
+        const man = r.carte.filter(c => c.manuale).length, inc = r.carte.filter(c => c.incerta).length;
+        risultato = { gruppi: [{ titolo: "", carte: r.carte }], nome: dest ? "" : "Lista importata",
+          nota: `${r.carte.length} righe: ${r.carte.length - man - inc} riconosciute` + (inc ? `, ${inc} con una carta simile da controllare` : "") + (man ? `, ${man} entrano solo col nome` : "") + "." };
+      }
+      info(""); anteprima();
+    } catch (er) { info("TCGdex non risponde: controlla la connessione e riprova."); }
+    finally { $("#igo").disabled = false; }
+  };
+  function anteprima() {
+    const tutte = risultato.gruppi.flatMap(g => g.carte), n = tutte.length;
+    const tile = c => `<figure class="res"><div style="aspect-ratio:63/88;border-radius:6px;overflow:hidden;background:var(--line);display:grid;place-items:center">${!c.manuale && showImg(I.immagineIn(c, "it")) ? `<img loading="lazy" src="${esc(I.immagineIn(c, "it").replace("/high.webp", "/low.webp"))}" alt="" style="width:100%;height:100%;object-fit:cover">` : `<span class="muted" style="font-size:11px;padding:4px;text-align:center">${esc(c.name)}</span>`}</div><small class="cap"><b>${esc(I.nomeIn(c, "it"))}${c.variante ? " · " + esc(c.variante) : ""}</b>${c.manuale ? "solo nome" : esc(c.localId) + " · " + esc(c.setNome)}${c.incerta ? " · da controllare" : ""}</small></figure>`;
+    $("#iprev").innerHTML = `<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+     <h2 style="font-size:22px;margin:0">${n} ${n === 1 ? "carta" : "carte"}</h2><p class="muted" style="margin:4px 0 12px">${esc(risultato.nota)}</p>
+     <div class="results" style="max-height:300px">${tutte.slice(0, 36).map(tile).join("")}</div>${n > 36 ? `<p class="muted" style="font-size:13px">…e altre ${n - 36}.</p>` : ""}
+     <form class="form" id="ifin" style="margin-top:14px">
+      <div class="row">
+       <label class="f">Lingua delle carte<select name="lingua"><option value="it">Italiano dove c'è, se no inglese</option><option value="en">Inglese</option></select></label>
+       <label class="f">Stato iniziale<select name="st"><option value="0">Da trovare</option><option value="2">Nel binder: le ho già</option></select></label>
+       ${dest ? "" : `<label class="f">Tasche per pagina<select name="tasche"><option value="9" selected>9 (3×3)</option><option value="4">4 (2×2)</option><option value="12">12 (4×3)</option></select></label>`}</div>
+      ${dest ? `<label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" name="vuote" checked> Riempi prima le tasche vuote, poi aggiungi pagine in fondo</label>
+        <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" name="salta" checked> Salta le carte che sono già nel binder</label>`
+       : `<label class="f">Nome del nuovo binder<input name="nome" maxlength="60" value="${esc(risultato.nome || "Binder importato")}"></label>`}
+      <p class="muted" id="ipag2" style="margin:0;font-size:13px"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn pri" id="icrea">${dest ? `Aggiungi ${n} carte` : `Crea il binder con ${n} carte`}</button></div>
+     </form>`;
+    const conta = () => { if (dest) return; const k = +$("#ifin").tasche.value, p = pagine(k); $("#ipag2").textContent = p > 120 ? `Servirebbero ${p} pagine: il massimo è 120. Scegli 12 tasche o restringi la ricerca.` : `Il binder avrà ${p} ${p === 1 ? "pagina" : "pagine"} da ${k} tasche.`; $("#icrea").disabled = p > 120; };
+    if (!dest) { $("#ifin").tasche.onchange = conta; conta(); }
+    $("#iprev").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("#ifin").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); $("#icrea").disabled = true;
+      try { dest ? await aggiungi(f) : await crea(f); } catch (er) { $("#icrea").disabled = false; } };
+  }
+  function pagine(k) { // pagine necessarie, contando le pagine nuove per ogni gruppo
+    if (!risultato.pagNuova) return Math.max(1, Math.ceil(risultato.gruppi.reduce((a, g) => a + g.carte.length, 0) / k));
+    return Math.max(1, risultato.gruppi.reduce((a, g) => a + Math.ceil(g.carte.length / k), 0));
+  }
+  function titoloPagina(g, carte) {
+    if (risultato.pagTitoli === "gruppi") return g.titolo;
+    if (risultato.pagTitoli === "numeri" && carte.length) { const a = carte[0], z = carte[carte.length - 1]; return a.localId === z.localId ? String(a.localId) : `${a.localId}–${z.localId}`; }
+    return "";
+  }
+  async function crea(f) {
+    const k = +f.tasche, st = +f.st, b = newBinder({ nome: f.nome.trim() || "Binder importato", gioco: fonte === "lista" && $("#inocat") && $("#inocat").checked ? "Altro" : "Pokémon", tasche: k, pagine: pagine(k) });
+    let pi = 0, si = 0;
+    risultato.gruppi.forEach((g, gi) => {
+      if (risultato.pagNuova && gi && si) { pi++; si = 0; }
+      let inPagina = [];
+      g.carte.forEach(c => {
+        b.pages[pi].s[si] = I.tasca(c, f.lingua, st); inPagina.push(c); si++;
+        if (si === k) { if (!b.pages[pi].h) b.pages[pi].h = titoloPagina(g, inPagina); pi++; si = 0; inPagina = []; }
+      });
+      if (inPagina.length && b.pages[pi] && !b.pages[pi].h) b.pages[pi].h = titoloPagina(g, inPagina);
+    });
+    b.pages = b.pages.filter((p, i) => i === 0 || p.s.some(filled)); b.pages.forEach((p, i) => p.n = i + 1);
+    if (risultato.pagTitoli === "gruppi" && risultato.pagNuova) {
+      b.tappe = []; b.pages.forEach(p => { const t = b.tappe[b.tappe.length - 1]; if (t && t.title === p.h) t.to = p.n; else if (p.h) b.tappe.push({ id: "t" + p.n, title: p.h, cap: "", desc: "", from: p.n, to: p.n }); });
+    }
+    await save(b, `Binder creato con ${risultato.gruppi.reduce((a, g) => a + g.carte.length, 0)} carte`); location.hash = "#/b/" + b.id;
+  }
+  async function aggiungi(f) {
+    const b = S.clone(dest), before = S.clone(dest), st = +f.st, k = b.tasche;
+    const gia = new Set(); b.pages.forEach(p => p.s.forEach(s => { if (s.cid) gia.add(s.cid); }));
+    let carte = risultato.gruppi.flatMap(g => g.carte), saltate = 0;
+    if (f.salta) carte = carte.filter(c => { const id = c.manuale ? null : c.id + (c.variante ? "#" + c.variante : ""); if (id && gia.has(id)) { saltate++; return false; } return true; });
+    const posti = [];
+    if (f.vuote) b.pages.forEach(p => p.s.forEach((s, i) => { if (!filled(s)) posti.push([p, i]); }));
+    let messe = 0;
+    for (const c of carte) {
+      if (!posti.length) { if (b.pages.length >= 120) break; const p = emptyPage(b.pages.length + 1, k); b.pages.push(p); p.s.forEach((_, i) => posti.push([p, i])); }
+      const [p, i] = posti.shift(); p.s[i] = I.tasca(c, f.lingua, st); messe++;
+    }
+    const fuori = carte.length - messe;
+    await saveUndo(b, (messe === 1 ? "1 carta aggiunta" : `${messe} carte aggiunte`) + (saltate ? `, ${saltate} già presenti` : "") + (fuori ? `, ${fuori} non entrate (massimo 120 pagine)` : ""), before, () => binderView(b.id, "pagine"));
+    location.hash = "#/b/" + b.id;
+  }
 }
 
 // ---------- binder ----------
@@ -479,9 +640,9 @@ function pocketHtml(s, i, pn) {
 let tick = false; // modalità spunta: ogni tocco fa avanzare lo stato della carta
 function tabPagine() {
   const b = cur, vuoto = !b.pages.some(p => p.s.some(filled));
-  let html = `${vuoto ? `<div class="hintbar">Tocca la tasca evidenziata per aggiungere la prima carta.</div>` : ""}
+  let html = `${vuoto ? `<div class="hintbar">Tocca la tasca evidenziata per aggiungere la prima carta, oppure <a href="#/importa/${b.id}">importa un set intero</a>.</div>` : ""}
    <div class="toolbar"><div class="legend"><span class="l0">Da trovare</span><span class="l1">Ordinata</span><span class="l2">Nel binder</span><span>· tocca il pallino per cambiare stato</span></div><span class="sp"></span>
-   ${vuoto ? "" : `<label class="chk"><input type="checkbox" id="tick" ${tick ? "checked" : ""}> Modalità spunta</label>`}</div>
+   <a class="btn sm" href="#/importa/${b.id}">Importa carte</a>${vuoto ? "" : `<label class="chk"><input type="checkbox" id="tick" ${tick ? "checked" : ""}> Modalità spunta</label>`}</div>
    ${tick ? `<p class="muted" style="font-size:13px;margin:0 0 6px">Ogni tocco su una carta la porta allo stato successivo: da trovare → ordinata → nel binder.</p>` : ""}`, last = null, open = false;
   b.pages.forEach(p => {
     const t = tappaDi(b, p.n);
