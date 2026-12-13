@@ -475,6 +475,7 @@ async function importView(bid) {
   const dest = bid ? await S.get(bid) : null;
   if (bid && !dest) { view.innerHTML = `<div class="empty">Binder non trovato. <a href="#/">Torna ai tuoi binder</a></div>`; return; }
   const I = window.BindersImport;
+  if (!I || !window.Catalogo || !Catalogo.cercaSet) { view.innerHTML = `<div class="card" style="max-width:640px;margin:0 auto"><h1 style="font-size:24px">C'è una versione nuova</h1><p class="muted">L'app si è appena aggiornata: ricarica la pagina per usare l'importazione.</p><p><button class="btn pri" onclick="location.reload()">Ricarica</button></p></div>`; return; }
   view.innerHTML = `<div class="card" style="max-width:820px;margin:0 auto">
    ${dest ? `<a href="#/b/${dest.id}" class="muted" style="font-size:13px;text-decoration:none">← ${esc(dest.nome)}</a>` : `<a href="#/" class="muted" style="font-size:13px;text-decoration:none">← I tuoi binder</a>`}
    <h1 style="font-size:28px;margin-top:6px">Importa carte in blocco</h1>
@@ -506,12 +507,12 @@ async function importView(bid) {
        <label><b><input type="radio" name="stipo" value="base" checked>Set base</b><span class="muted" style="font-size:13px">Le carte con la numerazione ufficiale (es. 1-165).</span></label>
        <label><b><input type="radio" name="stipo" value="master">Master set</b><span class="muted" style="font-size:13px">Tutte le carte, comprese le segrete, più una tasca per ogni Reverse e 1ª edizione.</span></label>
        <label><b><input type="radio" name="stipo" value="speciali">Solo le speciali</b><span class="muted" style="font-size:13px">Illustration rare, full art, ultra e secret rare: le carte da caccia.</span></label></div>
-      <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ifondo"> Master set: varianti in fondo al binder, invece che accanto alla carta</label>`
+      <label class="chk" style="font-weight:500"><input type="checkbox" id="ifondo"> Master set: varianti in fondo al binder, invece che accanto alla carta</label>`
     : fonte === "artista" ? `<label class="f">Illustratore<input id="iart" list="iartl" placeholder="Es. Mitsuhiro Arita, Yuka Morii, Atsuko Nishida" autocomplete="off"></label><datalist id="iartl"></datalist>`
     : fonte === "pokemon" ? `<label class="f">Pokémon <small>Separali con la virgola: «Totodile, Croconaw, Feraligatr».</small><input id="ipok" placeholder="Es. Feraligatr oppure Pichu, Pikachu, Raichu" autocomplete="off"></label>
-      <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ipag" checked> Ogni Pokémon comincia su una pagina nuova, con il suo nome come titolo</label>`
+      <label class="chk" style="font-weight:500"><input type="checkbox" id="ipag" checked> Ogni Pokémon comincia su una pagina nuova, con il suo nome come titolo</label>`
     : `<label class="f">Lista <small>Una carta per riga: nome, e se vuoi numero o set. «2x» e simili vengono ignorati.</small><textarea id="ilis" rows="8" placeholder="Lapras 16/102&#10;Feraligatr Expedition&#10;2x Pikachu 58&#10;Ho-Oh Neo Revelation"></textarea></label>
-      <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="inocat"> Non cercare nel catalogo (per giochi diversi da Pokémon): ogni riga diventa una tasca con quel nome</label>`;
+      <label class="chk" style="font-weight:500"><input type="checkbox" id="inocat"> Non cercare nel catalogo (per giochi diversi da Pokémon): ogni riga diventa una tasca con quel nome</label>`;
     if (fonte === "set") { disegnaSet(); $("#iset").oninput = () => { setScelto = null; disegnaSet(); }; $("#isetsel").onchange = e => setScelto = e.target.value; }
     if (fonte === "artista") I.illustratori().then(l => { if ($("#iartl")) $("#iartl").innerHTML = l.map(n => `<option value="${esc(n)}">`).join(""); }).catch(() => {});
   }
@@ -561,8 +562,8 @@ async function importView(bid) {
        <label class="f">Lingua delle carte<select name="lingua"><option value="it">Italiano dove c'è, se no inglese</option><option value="en">Inglese</option></select></label>
        <label class="f">Stato iniziale<select name="st"><option value="0">Da trovare</option><option value="2">Nel binder: le ho già</option></select></label>
        ${dest ? "" : `<label class="f">Tasche per pagina<select name="tasche"><option value="9" selected>9 (3×3)</option><option value="4">4 (2×2)</option><option value="12">12 (4×3)</option></select></label>`}</div>
-      ${dest ? `<label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" name="vuote" checked> Riempi prima le tasche vuote, poi aggiungi pagine in fondo</label>
-        <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" name="salta" checked> Salta le carte che sono già nel binder</label>`
+      ${dest ? `<label class="chk" style="font-weight:500"><input type="checkbox" name="vuote" checked> Riempi prima le tasche vuote, poi aggiungi pagine in fondo</label>
+        <label class="chk" style="font-weight:500"><input type="checkbox" name="salta" checked> Salta le carte che sono già nel binder</label>`
        : `<label class="f">Nome del nuovo binder<input name="nome" maxlength="60" value="${esc(risultato.nome || "Binder importato")}"></label>`}
       <p class="muted" id="ipag2" style="margin:0;font-size:13px"></p>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn pri" id="icrea">${dest ? `Aggiungi ${n} carte` : `Crea il binder con ${n} carte`}</button></div>

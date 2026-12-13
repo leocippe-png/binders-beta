@@ -25,7 +25,7 @@
 
   // una carta del catalogo (o, se manca, dai dati di TCGdex) nella forma usata dall'importazione
   function voce(id, riserva) {
-    var c = window.Catalogo && Catalogo.perId(id);
+    var c = window.Catalogo && Catalogo.perId && Catalogo.perId(id);
     if (c) return { id: id, name: c.name, l: c.l, alt: c.alt || null, localId: c.localId, setId: c.setId, setNome: c.setNome, setTot: c.setTot, image: c.image, ord: c.ord };
     var r = riserva || {}, setId = String(id).slice(0, String(id).lastIndexOf("-"));
     return { id: id, name: r.name || id, l: "en", alt: null, localId: r.localId || "", setId: setId, setNome: r.setNome || setId, setTot: r.setTot, image: r.image || "", ord: -1 };
