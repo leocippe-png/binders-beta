@@ -1,11 +1,12 @@
-// Binders · configurazione Firebase
-// Lasciala vuota per la modalità demo (dati solo sul dispositivo).
-// Per gli account: crea un NUOVO progetto Firebase (non quello del binder Johto), attiva
-// Authentication → Email/Password e Firestore, poi incolla qui la configurazione dell'app web.
-window.FIREBASE_CONFIG = null;
-/* esempio:
+// Binders · configurazione Firebase (progetto «binders-beta», separato dal binder Johto)
+// Questa configurazione è pubblica per natura: chi apre il sito la vede comunque. I dati sono protetti
+// dalle regole di Firestore (firestore.rules). Senza configurazione l'app resta in modalità demo.
+// Firestore: europe-west8 (Milano). Authentication: email e password.
 window.FIREBASE_CONFIG = {
-  apiKey: "…", authDomain: "binders-beta.firebaseapp.com", projectId: "binders-beta",
-  storageBucket: "binders-beta.appspot.com", messagingSenderId: "…", appId: "…"
+  apiKey: "AIzaSyBs3GqqHYQYS5CNtLAwEtXJb1KNI3bCDZY",
+  authDomain: "binders-beta.firebaseapp.com",
+  projectId: "binders-beta",
+  storageBucket: "binders-beta.firebasestorage.app",
+  messagingSenderId: "739896456182",
+  appId: "1:739896456182:web:0a0882665f3bfb605b8dd7"
 };
-*/

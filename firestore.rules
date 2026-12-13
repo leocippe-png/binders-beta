@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && !request.auth.token.firebase.sign_in_provider.matches('anonymous'); }
+    function signedIn() { return request.auth != null; }
 
     // i binder di ogni utente: li legge e li scrive solo il proprietario
     match /users/{uid}/binders/{bid} {
@@ -11,18 +11,28 @@ service cloud.firestore {
         && request.resource.data.pages is list && request.resource.data.pages.size() <= 120;
     }
 
+    // vetrine pubbliche (vista «Viaggio»): le legge chiunque, le scrive solo chi le possiede
+    match /vetrine/{bid} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
     // interruttori dell'app (catalogo TCGdex, contatto segnalazioni): li legge chiunque, si cambiano solo dalla console
     match /config/{doc} {
       allow read: if true;
       allow write: if false;
     }
 
-    // vetrine pubbliche (vista «Viaggio»): le legge chiunque, le scrive solo chi le possiede
-    match /vetrine/{bid} {
-      allow read: if true;
-      allow create, update: if signedIn() && request.resource.data.owner == request.auth.uid
-        && (resource == null || resource.data.owner == request.auth.uid);
-      allow delete: if signedIn() && (resource == null || resource.data.owner == request.auth.uid);
+    // lista d'attesa: chiunque può iscriversi (un documento per email), nessuno può leggere o modificare dall'app
+    match /attesa/{email} {
+      allow create: if request.resource.data.email == email
+        && email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$') && email.size() <= 254
+        && request.resource.data.keys().hasOnly(['email', 'quando', 'prezzo', 'gioco', 'fonte'])
+        && request.resource.data.quando == request.time;
+      allow read, update, delete: if false;
     }
   }
 }

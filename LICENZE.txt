@@ -1,3 +1,5 @@
 Font distribuiti con licenza SIL Open Font License 1.1 (https://openfontlicense.org).
 Bricolage Grotesque, Inter, JetBrains Mono, Newsreader — copiati dai pacchetti @fontsource.
 qrcode-generator 1.4.4 — Copyright (c) 2009 Kazuhiko Arase — licenza MIT (http://www.opensource.org/licenses/mit-license.php)
+
+Firebase JS SDK 10.12.2 (firebase-app-compat.js, firebase-auth-compat.js, firebase-firestore-compat.js) — Copyright Google LLC — licenza Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0)

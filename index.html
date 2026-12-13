@@ -201,7 +201,9 @@ body.viaggio header.top{display:none}
 <header class="top"><div class="wrap">
  <a class="logo" href="#/"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>Binders</a><span class="beta">beta</span>
  <span class="sp"></span>
- <span id="who" class="muted hide-s" style="font-size:13px"></span>
+ <a id="who" class="muted hide-s" style="font-size:13px" href="#/account" title="Il mio account"></a>
+ <a class="btn sm" id="login" href="#/accedi" hidden>Accedi</a>
+ <a class="btn sm ghost" id="acc" href="#/account" hidden>Account</a>
  <button class="btn sm ghost" id="logout" hidden>Esci</button>
 </div></header>
 <main><div class="wrap" id="view"></div></main>
@@ -214,9 +216,10 @@ body.viaggio header.top{display:none}
 <script>
 // Firebase si carica solo se configurato: senza, l'app parte in modalità demo
 if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) {
-  document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"><\/script>' +
-    '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"><\/script>' +
-    '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"><\/script>');
+  // librerie Firebase ospitate nel sito (nessuna richiesta a CDN di terzi)
+  document.write('<script src="firebase-app-compat.js"><\/script>' +
+    '<script src="firebase-auth-compat.js"><\/script>' +
+    '<script src="firebase-firestore-compat.js"><\/script>');
 }
 </script>
 <script src="store.js"></script>
@@ -274,7 +277,7 @@ async function save(b, msg) {
 }
 
 // ---------- router ----------
-function legalFooter() { $("#legal").innerHTML = `<p><a href="#/info"><b>Info e privacy</b></a> · ${esc(DISCLAIMER)}${F.contatto ? " Segnalazioni: " + segnala(esc(F.contatto), "Segnalazione Binders") : ""}</p>`; }
+function legalFooter() { $("#legal").innerHTML = `<p><a href="#/info"><b>Info e privacy</b></a> · <a href="#/termini"><b>Termini d'uso</b></a> · <a href="scopri.html"><b>Cos'è Binders</b></a> · ${esc(DISCLAIMER)}${F.contatto ? " Segnalazioni: " + segnala(esc(F.contatto), "Segnalazione Binders") : ""}</p>`; }
 legalFooter();
 // tutto il sito resta fuori dai motori di ricerca (meta robots nell'intestazione), vetrine comprese
 async function route() {
@@ -283,46 +286,109 @@ async function route() {
   const key = p.slice(0, 2).join("/"); if (route.last !== key) { window.scrollTo(0, 0); route.last = key; }
   document.body.classList.remove("viaggio"); document.body.style.cssText = "";
   if (p[0] === "v") return viaggio(p[1]);
-  if (S.mode === "cloud" && !user) return authView();
+  if (p[0] === "accedi") return S.cloudDisponibile && !user ? authView() : (location.hash = "#/");
   if (p[0] === "nuovo") return nuovo();
+  if (p[0] === "account") return user ? accountView() : (location.hash = "#/accedi");
+  if (p[0] === "termini") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_TERMINI(F.contatto)}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
   if (p[0] === "info") { view.innerHTML = `<article class="card info" style="max-width:760px;margin:0 auto">${window.BINDERS_INFO(F.contatto)}<p><a class="btn sm" href="#/">← Torna ai binder</a></p></article>`; return; }
   if (p[0] === "b") return binderView(p[1], p[2] || "pagine");
   return home();
 }
 window.addEventListener("hashchange", route);
-S.onAuth(u => { user = u; $("#who").textContent = u && u.email ? u.email : ""; $("#logout").hidden = !(u && u.email); route(); });
+let primoAuth = true;
+S.onAuth(async u => {
+  const prima = user; user = u;
+  $("#who").textContent = u && u.email ? u.email : ""; $("#logout").hidden = !u; $("#acc").hidden = !u; $("#login").hidden = !S.cloudDisponibile || !!u;
+  if (u && !prima) { if (location.hash.startsWith("#/accedi")) location.hash = "#/"; await offriPassaggio(); }
+  if (!u && prima) { location.hash = "#/"; toast("Sei uscito: ora vedi i binder salvati su questo dispositivo"); }
+  if (primoAuth || u !== prima) route(); primoAuth = false;
+});
+// dopo l'accesso: i binder creati senza account possono passare nell'account (una volta, su conferma)
+async function offriPassaggio() {
+  const loc = await S.locali(), k = "binders.passaggio." + user.uid; if (!loc.length) return;
+  let no = false; try { no = localStorage.getItem(k) === "no"; } catch (e) {} if (no) return;
+  const n = loc.length, ok = await ask(`Su questo dispositivo ${n === 1 ? "c'è 1 binder creato" : "ci sono " + n + " binder creati"} senza account. ${n === 1 ? "Lo porto" : "Li porto"} nel tuo account? Così ${n === 1 ? "lo ritrovi" : "li ritrovi"} su ogni dispositivo.`, "Sì, portali nell'account");
+  if (!ok) { try { localStorage.setItem(k, "no"); } catch (e) {} return toast("Restano su questo dispositivo: puoi portarli nell'account quando vuoi dalla pagina dei binder"); }
+  let fatti = 0; for (const b of loc) { try { await S.porta(b); fatti++; } catch (e) { toast("Non sono riuscito a portare «" + b.nome + "»: " + (e.message || e)); } }
+  if (fatti) toast(fatti === 1 ? "1 binder portato nel tuo account" : fatti + " binder portati nel tuo account");
+}
 $("#logout").onclick = () => S.signOut().then(() => location.hash = "#/");
 
 // ---------- accesso ----------
 function authView() {
-  view.innerHTML = `<div class="hero"><h1>I tuoi binder, raccontati bene.</h1><p>Progetta ogni pagina, segui cosa ti manca e condividi il binder come un racconto da sfogliare.</p></div>
+  view.innerHTML = `<div class="hero"><h1>Accedi a Binders</h1><p>Con un account i binder sono salvati nel cloud, li ritrovi su ogni dispositivo e puoi condividere la vetrina con un link o un QR.</p></div>
   <div class="card auth"><div class="seg" id="am"><button class="on" data-m="in">Accedi</button><button data-m="up">Crea account</button></div>
   <form class="form" id="af" style="margin-top:14px">
    <label class="f">Email<input type="email" name="email" required autocomplete="email"></label>
    <label class="f">Password<input type="password" name="pw" required minlength="6" autocomplete="current-password"></label>
    <button class="btn pri" type="submit" id="ab">Accedi</button>
    <button class="btn ghost sm" type="button" id="reset">Password dimenticata?</button>
-   <p class="muted" id="aerr" style="margin:0;font-size:13px"></p></form></div>`;
+   <p class="muted" id="aerr" style="margin:0;font-size:13px" aria-live="polite"></p></form>
+   <p class="muted" style="font-size:13px;margin:14px 0 0">Creando l'account accetti i <a href="#/termini">termini d'uso</a> e confermi di aver letto l'<a href="#/info">informativa privacy</a>. Età minima: 14 anni. <a href="#/">Continua senza account</a></p></div>`;
   let m = "in";
   $("#am").onclick = e => { const b = e.target.closest("button"); if (!b) return; m = b.dataset.m; [...$("#am").children].forEach(x => x.classList.toggle("on", x === b)); $("#ab").textContent = m === "in" ? "Accedi" : "Crea account"; };
   $("#af").onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
-    try { await (m === "in" ? S.signIn : S.signUp)(f.get("email"), f.get("pw")); } catch (er) { $("#aerr").textContent = er.message; } };
+    $("#ab").disabled = true; $("#aerr").textContent = m === "in" ? "Accesso in corso…" : "Creo l'account…";
+    try { await (m === "in" ? S.signIn : S.signUp)(f.get("email"), f.get("pw")); if (m === "up") toast("Account creato: ti abbiamo mandato un'email per confermare l'indirizzo"); }
+    catch (er) { $("#aerr").textContent = erroreAuth(er); $("#ab").disabled = false; } };
   $("#reset").onclick = async () => { const em = $("#af").email.value; if (!em) return $("#aerr").textContent = "Scrivi prima la tua email.";
-    try { await S.reset(em); $("#aerr").textContent = "Ti abbiamo mandato un'email per reimpostare la password."; } catch (er) { $("#aerr").textContent = er.message; } };
+    try { await S.reset(em); $("#aerr").textContent = "Se l'indirizzo ha un account, ti abbiamo mandato un'email per reimpostare la password."; } catch (er) { $("#aerr").textContent = erroreAuth(er); } };
+}
+function erroreAuth(er) {
+  const c = (er && er.code) || "";
+  return ({ "auth/invalid-credential": "Email o password non corrette.", "auth/wrong-password": "Email o password non corrette.", "auth/user-not-found": "Email o password non corrette.",
+    "auth/invalid-email": "L'indirizzo email non è valido.", "auth/email-already-in-use": "C'è già un account con questa email: scegli «Accedi».",
+    "auth/weak-password": "La password deve avere almeno 6 caratteri.", "auth/too-many-requests": "Troppi tentativi: riprova tra qualche minuto.",
+    "auth/network-request-failed": "Connessione assente: riprova quando sei online." })[c] || "Qualcosa non ha funzionato: riprova.";
+}
+
+// ---------- il mio account ----------
+async function accountView() {
+  const list = await S.list(), pubb = list.filter(b => b.pubblico).length;
+  view.innerHTML = `<div class="card form" style="max-width:640px;margin:0 auto">
+   <h1 style="font-size:28px">Il mio account</h1>
+   <p style="margin:0"><b>${esc(user.email)}</b><br><span class="muted" style="font-size:13.5px">${user.verificata ? "Indirizzo confermato" : "Indirizzo non ancora confermato."}</span>
+   ${user.verificata ? "" : ` <button class="btn sm" id="ver">Invia di nuovo l'email di conferma</button>`}</p>
+   <p class="muted" style="margin:0">${list.length} ${list.length === 1 ? "binder" : "binder"} nel tuo account, ${pubb} con la vetrina pubblica. I dati sono salvati su Firebase, nella regione europea di Milano.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="expall2">Esporta tutti i miei dati (JSON)</button><button class="btn" id="out2">Esci</button></div>
+   <hr style="border:0;border-top:1px solid var(--line);width:100%">
+   <h2 style="font-size:19px">Elimina l'account</h2>
+   <p class="muted" style="margin:0">Cancella per sempre l'account, tutti i binder e le vetrine pubbliche. Prima, se vuoi, esporta una copia.</p>
+   <label class="f">Password, per conferma<input type="password" id="delpw" autocomplete="current-password"></label>
+   <div><button class="btn danger" id="delacc">Elimina account e dati</button></div>
+   <p class="muted" id="accmsg" style="margin:0;font-size:13px" aria-live="polite"></p>
+   <p style="margin:0;font-size:13px"><a href="#/info">Informativa privacy</a> · <a href="#/termini">Termini d'uso</a></p></div>`;
+  const v = $("#ver"); if (v) v.onclick = async () => { try { await S.verifica(); toast("Email di conferma inviata a " + user.email); } catch (e) { toast(erroreAuth(e)); } };
+  $("#expall2").onclick = () => download("binders-account-" + new Date().toLocaleDateString("it-IT").replace(/\//g, "-") + ".json", { account: user.email, esportato: new Date().toISOString(), binders: list });
+  $("#out2").onclick = () => S.signOut();
+  $("#delacc").onclick = async () => {
+    const pw = $("#delpw").value; if (!pw) { $("#delpw").focus(); return $("#accmsg").textContent = "Scrivi la password per confermare."; }
+    if (!(await ask(`Eliminare per sempre l'account ${user.email}, ${list.length} binder e ${pubb} vetrine? Non si può annullare.`, "Elimina tutto"))) return;
+    $("#accmsg").textContent = "Elimino i dati…";
+    try { await S.eliminaAccount(pw); toast("Account e dati eliminati"); location.hash = "#/"; }
+    catch (e) { $("#accmsg").textContent = erroreAuth(e); }
+  };
 }
 
 // ---------- home ----------
+function bannerDemo() {
+  if (S.mode !== "demo") return "";
+  return S.cloudDisponibile ? `<div class="banner">Stai usando Binders senza account: i binder restano in questo browser. <a href="#/accedi"><b>Accedi o crea un account</b></a> per salvarli nel cloud e condividere la vetrina.</div>`
+    : `<div class="banner">Versione di prova: i binder sono salvati solo in questo browser. Ogni tanto tocca «Esporta tutti» per tenerne una copia.</div>`;
+}
 async function home() {
-  const list = await S.list();
+  const list = await S.list(), locali = S.mode === "cloud" ? await S.locali() : [];
+  const avvisoLocali = locali.length ? `<div class="banner">Su questo dispositivo ${locali.length === 1 ? "c'è 1 binder creato" : "ci sono " + locali.length + " binder creati"} senza account. <a href="#" id="porta"><b>Portali nell'account</b></a></div>` : "";
+  setTimeout(() => { const pl = $("#porta"); if (pl) pl.onclick = async e => { e.preventDefault(); try { localStorage.removeItem("binders.passaggio." + user.uid); } catch (er) {} await offriPassaggio(); home(); }; });
   if (!list.length) {
-    view.innerHTML = `${S.mode === "demo" ? `<div class="banner"><b>Versione di prova.</b> I tuoi binder restano salvati solo su questo dispositivo.</div>` : ""}
+    view.innerHTML = `${bannerDemo()}${avvisoLocali}
     <div class="card empty-hero"><h1 style="font-size:30px">Il tuo primo binder</h1><p class="muted" style="max-width:44ch;margin:8px auto 0">Progetta le pagine, segna le carte che hai e quelle che ti mancano, poi racconta il binder con una vetrina da sfogliare.</p>
     <div class="btns"><a class="btn acc" href="#/nuovo">+ Crea il tuo binder</a><button class="btn" id="ex">Guarda un esempio</button><label class="btn" style="cursor:pointer">Importa binder<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>`;
     $("#imp").onchange = e => importa(e.target.files[0]);
     $("#ex").onclick = async () => { const b = window.BINDERS_ESEMPIO(newBinder, S.newId); await save(b, "Binder di esempio creato: modificalo come vuoi"); location.hash = "#/b/" + b.id; };
     return;
   }
-  view.innerHTML = `${S.mode === "demo" ? `<div class="banner">Versione di prova: i binder sono salvati solo in questo browser. Ogni tanto tocca «Esporta tutti» per tenerne una copia.</div>` : ""}
+  view.innerHTML = `${bannerDemo()}${avvisoLocali}
   <div class="bhead"><div><h1>I tuoi binder</h1><p class="muted" style="margin:4px 0 0">${list.length ? list.length + (list.length === 1 ? " binder" : " binder") : "Comincia dal primo: ci vogliono due minuti."}</p></div><span class="sp"></span><label class="btn sm" style="cursor:pointer">Importa binder<input type="file" accept=".json,application/json" id="imp" hidden></label><button class="btn sm" id="expall">Esporta tutti</button><a class="btn acc" href="#/nuovo">+ Nuovo binder</a></div>
   <div class="grid-b">${list.map(b => { const s = stats(b); const imgs = [];
     b.pages.forEach(p => p.s.forEach(x => { if (showImg(x.img) && imgs.length < 9) imgs.push(x.img); }));
@@ -536,7 +602,7 @@ function tabViaggio() {
    <h2 style="font-size:22px">Il viaggio del tuo binder</h2>
    <p class="muted" style="margin:0">La vetrina racconta il binder tappa per tappa, in sola lettura: copertina, numeri, indice e pagine. Prezzi massimi e priorità restano privati. Stampa il QR e mettilo nella prima tasca: chi sfoglia il binder lo inquadra e lo apre.</p>
    <label class="switch"><input type="checkbox" id="pub" ${b.pubblico ? "checked" : ""}> ${demo ? "Prepara la vetrina" : "Vetrina pubblica attiva"}</label>
-   ${demo ? `<p class="hintbar" style="margin:0">Nella versione di prova la vetrina si apre solo su questo telefono: mostrala con «Apri la vetrina». Link e QR arriveranno con gli account.</p>` : ""}
+   ${demo ? `<p class="hintbar" style="margin:0">${S.cloudDisponibile ? `Senza account la vetrina si apre solo su questo dispositivo. <a href="#/accedi"><b>Accedi</b></a> per avere il link e il QR da condividere.` : `Nella versione di prova la vetrina si apre solo su questo telefono: mostrala con «Apri la vetrina». Link e QR arriveranno con gli account.`}</p>` : ""}
    <label class="f">Sottotitolo della copertina<input id="sub" value="${esc(b.sottotitolo)}" maxlength="140" placeholder="Una frase che racconta il binder"></label>
    <label class="f">Colore del racconto<input id="tema" type="color" value="${esc(b.tema || "#8d9bff")}" style="height:44px;padding:4px"></label>
    <div class="share">${demo ? "" : `<input id="url" readonly value="${esc(url)}"><button class="btn sm" id="cp">Copia link</button>`}<a class="btn sm pri" href="#/v/${b.id}" id="open">Apri la vetrina</a></div>
@@ -569,7 +635,7 @@ function tabStruttura() {
     $("#add").onclick = () => { collect(); const last = b.tappe[b.tappe.length - 1]; const f = last ? Math.min(b.pages.length, last.to + 1) : 1; b.tappe.push({ id: S.newId(), title: "Nuova tappa", desc: "", cap: last?.cap || "", from: f, to: Math.min(b.pages.length, f + 1) }); draw(); };
     $("#tab").querySelectorAll("[data-del]").forEach(x => x.onclick = () => { collect(); b.tappe.splice(+x.dataset.del, 1); draw(); });
     $("#exp").onclick = () => download((b.nome || "binder") + ".json", b);
-    $("#delb").onclick = async () => { if (!(await ask("Eliminare il binder «" + b.nome + "»? Non si può annullare.", "Elimina"))) return; await S.remove(b.id); toast("Binder eliminato"); location.hash = "#/"; };
+    $("#delb").onclick = async () => { if (!(await ask("Eliminare il binder «" + b.nome + "»? Non si può annullare.", "Elimina"))) return; await S.remove(b.id, b.pubblico); toast("Binder eliminato"); location.hash = "#/"; };
     let auto; $("#tab").oninput = e => { if (e.target.id === "np") return; clearTimeout(auto); auto = setTimeout(async () => { collect(); if (check()) return; try { await save(b, "Struttura salvata"); } catch (er) {} }, 800); };
     $("#sv").onclick = async () => { clearTimeout(auto); if (collect() === "trim") { if (!(await ask("Le ultime pagine contengono carte. Eliminarle?", "Elimina pagine"))) return; b.pages.length = Math.max(1, +$("#np").value); } const err = check(); if (err) return toast(err); await save(b, "Struttura salvata"); binderView(b.id, "impostazioni"); };
   };
